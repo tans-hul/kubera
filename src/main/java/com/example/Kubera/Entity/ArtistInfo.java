@@ -1,0 +1,41 @@
+package com.example.Kubera.Entity;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Entity
+@Table(name = "artist_info")
+@Data
+public class ArtistInfo {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String username;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    private String address;
+
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
+    @ManyToOne
+    @JoinColumn(name = "agent_id")
+    private AgentInfo agent;
+
+    @OneToMany(mappedBy = "artist")
+    private Set<DesignInfo> designs = new HashSet<>();
+
+}

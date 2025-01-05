@@ -1,0 +1,35 @@
+package com.example.Kubera.repositories;
+
+import com.example.Kubera.Entity.ArtistInfo;
+import com.example.Kubera.Entity.JewellersInfo;
+import com.example.Kubera.Entity.OrderTable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface OrderRepository extends JpaRepository<OrderTable, Long> {
+    List<OrderTable> findByJeweller(JewellersInfo jeweller);
+    List<OrderTable> findByArtist(ArtistInfo artist);
+    List<OrderTable> findByIsPaidAndJeweller(boolean isPaid, JewellersInfo jeweller);
+    List<OrderTable> findByIsFulfilledAndArtist(boolean isFulfilled, ArtistInfo artist);
+
+    @Query("SELECT o FROM OrderTable o WHERE o.jeweller = :jeweller AND " +
+            "(o.isFulfilled = :fulfilled OR o.isPaid = :paid)")
+    List<OrderTable> findJewellerOrders(
+            @Param("jeweller") JewellersInfo jeweller,
+            @Param("fulfilled") boolean fulfilled,
+            @Param("paid") boolean paid
+    );
+
+    @Query("SELECT o FROM OrderTable o WHERE o.artist = :artist AND " +
+            "(o.isFulfilled = :fulfilled OR o.isPaid = :paid)")
+    List<OrderTable> findArtistOrders(
+            @Param("artist") ArtistInfo artist,
+            @Param("fulfilled") boolean fulfilled,
+            @Param("paid") boolean paid
+    );
+}

@@ -1,0 +1,159 @@
+package com.example.Kubera.services;
+
+import com.example.Kubera.Entity.ArtistInfo;
+import com.example.Kubera.Entity.JewellersInfo;
+import com.example.Kubera.dto.*;
+import com.example.Kubera.Entity.AgentInfo;
+import com.example.Kubera.Security.JwtUtil;
+import com.example.Kubera.repositories.AgentRepository;
+import com.example.Kubera.repositories.ArtistRepository;
+import com.example.Kubera.repositories.JewellerRepository;
+import lombok.extern.log4j.Log4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+@Log4j
+@Service
+public class AuthService {
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Autowired
+    private AgentRepository agentRepository;
+
+    @Autowired
+    private JewellerRepository jewellerRepository;
+
+    @Autowired
+    private ArtistRepository artistRepository;
+
+    public ResponseEntity<?> registerAgent(AgentSignupRequest request) {
+        if (agentRepository.existsByUsername(request.getUsername())) {
+            return ResponseEntity.badRequest().body("Username already exists");
+        }
+
+        AgentInfo agent = new AgentInfo();
+        agent.setName(request.getName());
+        agent.setUsername(request.getUsername());
+        agent.setPassword(passwordEncoder.encode(request.getPassword()));
+        agent.setEmail(request.getEmail());
+        agent.setAddress(request.getAddress());
+        agent.setPhoneNumber(request.getPhoneNumber());
+
+        agentRepository.save(agent);
+
+        String token = jwtUtil.generateToken(agent.getUsername());
+        return ResponseEntity.ok(new AuthResponse(token));
+    }
+
+    public ResponseEntity<?> registerJeweller(JewellerSignupRequest request) {
+        // Get current agent from security context
+        String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        AgentInfo agent = agentRepository.findByUsername(agentUsername)
+                .orElseThrow(() -> new RuntimeException("Agent not found"));
+
+        JewellersInfo jeweller = new JewellersInfo();
+        jeweller.setName(request.getName());
+        jeweller.setUsername(request.getUsername());
+        jeweller.setPassword(passwordEncoder.encode(request.getPassword()));
+        jeweller.setEmail(request.getEmail());
+        jeweller.setAddress(request.getAddress());
+        jeweller.setPhoneNumber(request.getPhoneNumber());
+        jeweller.setAgent(agent);
+
+        jewellerRepository.save(jeweller);
+        return ResponseEntity.ok("Jeweller registered successfully");
+    }
+
+    // Similar method for Artist registration
+
+    public ResponseEntity<?> login(LoginRequest request) {
+        // Implement login logic for all types of users
+        // Check credentials and generate JWT token
+        try {
+            // First check if it's an agent
+            Optional<AgentInfo> agent = agentRepository.findByUsername(request.getUsername());
+            if (agent.isPresent()) {
+                return authenticateUser(agent.get(), request.getPassword(), "ROLE_AGENT");
+            }
+
+            // Check if it's a jeweller
+            Optional<JewellersInfo> jeweller = jewellerRepository.findByUsername(request.getUsername());
+            if (jeweller.isPresent()) {
+                return authenticateUser(jeweller.get(), request.getPassword(), "ROLE_JEWELLER");
+            }
+
+            // Check if it's an artist
+            Optional<ArtistInfo> artist = artistRepository.findByUsername(request.getUsername());
+            if (artist.isPresent()) {
+                return authenticateUser(artist.get(), request.getPassword(), "ROLE_ARTIST");
+            }
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse(false, "Invalid username or password"));
+
+        } catch (Exception e) {
+//            lo("Login error: ", e);
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ApiResponse(false, "An error occurred during login"));
+        }
+    }
+    private ResponseEntity<?> authenticateUser(Object user, String rawPassword, String role) {
+        String storedPassword = "";
+        String username = "";
+        String name = "";
+        String email = "";
+
+        if (user instanceof AgentInfo) {
+            AgentInfo agent = (AgentInfo) user;
+            storedPassword = agent.getPassword();
+            username = agent.getUsername();
+            name = agent.getName();
+            email = agent.getEmail();
+        } else if (user instanceof JewellersInfo) {
+            JewellersInfo jeweller = (JewellersInfo) user;
+            storedPassword = jeweller.getPassword();
+            username = jeweller.getUsername();
+            name = jeweller.getName();
+            email = jeweller.getEmail();
+        } else if (user instanceof ArtistInfo) {
+            ArtistInfo artist = (ArtistInfo) user;
+            storedPassword = artist.getPassword();
+            username = artist.getUsername();
+            name = artist.getName();
+            email = artist.getEmail();
+        }
+
+        if (passwordEncoder.matches(rawPassword, storedPassword)) {
+            String token = jwtUtil.generateToken(username);
+
+            LoginResponse response = LoginResponse.builder()
+                    .token(token)
+                    .username(username)
+                    .name(name)
+                    .email(email)
+                    .role(role)
+                    .tokenType("Bearer")
+                    .build();
+
+            return ResponseEntity.ok(response);
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiResponse(false, "Invalid username or password"));
+    }
+
+}
+

@@ -2,7 +2,6 @@ package com.example.Kubera.Entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
-import lombok.Getter;
 
 @Data
 @Entity

@@ -1,0 +1,19 @@
+package com.example.Kubera.repositories;
+
+import com.example.Kubera.Entity.AgentInfo;
+import com.example.Kubera.Entity.ArtistInfo;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ArtistRepository extends JpaRepository<ArtistInfo, Long> {
+    Optional<ArtistInfo> findByUsername(String username);
+    Optional<ArtistInfo> findByEmail(String email);
+    boolean existsByUsername(String username);
+    boolean existsByEmail(String email);
+    List<ArtistInfo> findByAgent(AgentInfo agent);
+    List<ArtistInfo> findByNameContainingIgnoreCase(String name);
+}

@@ -48,7 +48,7 @@ public class AuthService {
         agent.setEmail(request.getEmail());
         agent.setAddress(request.getAddress());
         agent.setPhoneNumber(request.getPhoneNumber());
-
+        log.info(agent);
         agentRepository.save(agent);
 
         String token = jwtUtil.generateToken(agent.getUsername());

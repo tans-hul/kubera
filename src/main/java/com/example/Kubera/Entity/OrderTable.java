@@ -29,6 +29,10 @@ public class OrderTable {
     @Column(name = "is_existing_design")
     private boolean isExistingDesign;
 
+    @ManyToMany
+    @JoinColumn(name = "design_id")
+    private DesignInfo design;
+
     @Column(name = "is_contract_design")
     private boolean isContractDesign;
 
@@ -37,6 +41,12 @@ public class OrderTable {
 
     @Column(name = "is_token_paid")
     private boolean isTokenPaid;
+
+    @Column(name = "order_status")
+    private String orderStatus;
+
+    @Column(name = "order_description")
+    private String orderDescription;
 
     // Getters, setters, and constructors
 }

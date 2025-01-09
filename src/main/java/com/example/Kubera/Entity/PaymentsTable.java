@@ -30,5 +30,8 @@ public class PaymentsTable {
     @Column(name = "delivery_charges")
     private BigDecimal deliveryCharges;
 
+    @Column(name = "payment_status")
+    private String paymentStatus;
+
 
 }

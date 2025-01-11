@@ -1,7 +1,11 @@
 package com.example.Kubera.Entity;
 
 import jakarta.persistence.*;
+
+import lombok.Builder;
 import lombok.Data;
+
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "order_table")
@@ -24,7 +28,7 @@ public class OrderTable {
     private PaymentsTable payment;
 
     @Column(name = "is_fulfilled")
-    private boolean isFulfilled;
+    private String isFulfilled;
 
     @Column(name = "is_existing_design")
     private boolean isExistingDesign;
@@ -35,6 +39,10 @@ public class OrderTable {
 
     @Column(name = "is_contract_design")
     private boolean isContractDesign;
+
+    @Column(name = "is_jweller_gold")
+    private boolean isJwellerGold;
+
 
     @Column(name = "is_paid")
     private boolean isPaid;
@@ -48,5 +56,7 @@ public class OrderTable {
     @Column(name = "order_description")
     private String orderDescription;
 
-    // Getters, setters, and constructors
+    @Column(name = "order_date")
+    private LocalDate orderDate;
+
 }

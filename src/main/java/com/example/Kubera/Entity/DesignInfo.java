@@ -3,6 +3,7 @@ package com.example.Kubera.Entity;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,5 +33,13 @@ public class DesignInfo {
     @JoinColumn(name = "artist_id")
     private ArtistInfo artist;
 
+    @Column(name = "price")
+    private BigDecimal price;
+
+    @Column(name = "approx_weight")
+    private float weight;
+
+    @Column(name = "carats")
+    private float carats;
     // Getters, setters, and constructors
 }

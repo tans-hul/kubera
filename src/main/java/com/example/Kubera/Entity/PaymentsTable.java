@@ -13,9 +13,6 @@ public class PaymentsTable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(mappedBy = "payment")
-    private OrderTable order;
-
     @Column(name = "token_amount")
     private BigDecimal tokenAmount;
 
@@ -32,6 +29,7 @@ public class PaymentsTable {
 
     @Column(name = "payment_status")
     private String paymentStatus;
+    
 
 
 }

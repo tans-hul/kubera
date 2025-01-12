@@ -57,6 +57,8 @@ public class AuthService {
     public ResponseEntity<?> registerJeweller(JewellerSignupRequest request) {
         // Get current agent from security context
         String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        log.info("Security Context Holder: " + SecurityContextHolder.getContext().toString());
+        log.info("Agent username: " + agentUsername);
         AgentInfo agent = agentRepository.findByUsername(agentUsername)
                 .orElseThrow(() -> new RuntimeException("Agent not found"));
 

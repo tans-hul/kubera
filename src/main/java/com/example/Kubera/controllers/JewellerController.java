@@ -9,12 +9,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/jweller")
+@RequestMapping("/api/jeweller")
 public class JewellerController {
 
 
     @Autowired
     private JewellerService jewellerService;
+
     @PostMapping("/order")
     public ResponseEntity<?> placeOrder(JewellerOrderReq jewellerOrderReq){
         return jewellerService.placeOrder(jewellerOrderReq);

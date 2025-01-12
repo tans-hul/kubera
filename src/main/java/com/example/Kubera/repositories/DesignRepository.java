@@ -11,12 +11,12 @@ import java.util.List;
 
 @Repository
 public interface DesignRepository extends JpaRepository<DesignInfo, Long> {
-    List<DesignInfo> findByArtist(ArtistInfo artist);
-    List<DesignInfo> findByDesignNameContainingIgnoreCase(String designName);
-    List<DesignInfo> findByArtistAndDesignNameContainingIgnoreCase(ArtistInfo artist, String designName);
+//    List<DesignInfo> findByArtist(ArtistInfo artist);
+//    List<DesignInfo> findByDesignNameContainingIgnoreCase(String designName);
+//    List<DesignInfo> findByArtistAndDesignNameContainingIgnoreCase(ArtistInfo artist, String designName);
 
-    @Query("SELECT d FROM DesignInfo d WHERE " +
-            "LOWER(d.designName) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
-            "LOWER(d.designDescription) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
-    List<DesignInfo> searchDesigns(@Param("searchTerm") String searchTerm);
+//    @Query("SELECT d FROM DesignInfo d WHERE " +
+//            "LOWER(d.designName) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+//            "LOWER(d.designDescription) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
+//    List<DesignInfo> searchDesigns(@Param("searchTerm") String searchTerm);
 }

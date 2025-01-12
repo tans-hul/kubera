@@ -29,7 +29,4 @@ public class PaymentsTable {
 
     @Column(name = "payment_status")
     private String paymentStatus;
-    
-
-
 }

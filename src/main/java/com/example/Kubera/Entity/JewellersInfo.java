@@ -23,6 +23,7 @@ public class JewellersInfo {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(name = "address")
     private String address;
 
     @Column(name = "phone_number")

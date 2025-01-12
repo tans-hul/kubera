@@ -36,6 +36,7 @@ public class ArtistInfo {
     private AgentInfo agent;
 
     @OneToMany(mappedBy = "artist")
+
     private Set<DesignInfo> designs = new HashSet<>();
 
 }

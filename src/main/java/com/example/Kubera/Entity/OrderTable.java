@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "order_table")
@@ -19,30 +21,19 @@ public class OrderTable {
     @JoinColumn(name = "jeweller_id")
     private JewellersInfo jeweller;
 
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "order_id")
+    private Set<PaymentsTable> paymentSet = new HashSet<>();
+
     @ManyToOne
     @JoinColumn(name = "artist_id")
     private ArtistInfo artist;
 
-    @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "payment_id")
-    private PaymentsTable payment;
-
     @Column(name = "is_fulfilled")
     private String isFulfilled;
 
-    @Column(name = "is_existing_design")
-    private boolean isExistingDesign;
-
-    @ManyToMany
-    @JoinColumn(name = "design_id")
-    private DesignInfo design;
-
-    @Column(name = "is_contract_design")
-    private boolean isContractDesign;
-
-    @Column(name = "is_jweller_gold")
-    private boolean isJwellerGold;
-
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    private Set<ProductInfo> products = new HashSet<>();
 
     @Column(name = "is_paid")
     private boolean isPaid;
@@ -53,10 +44,6 @@ public class OrderTable {
     @Column(name = "order_status")
     private String orderStatus;
 
-    @Column(name = "order_description")
-    private String orderDescription;
-
     @Column(name = "order_date")
     private LocalDate orderDate;
-
 }

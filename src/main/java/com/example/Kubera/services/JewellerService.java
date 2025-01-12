@@ -2,6 +2,7 @@ package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
+import com.example.Kubera.dto.JewellerOrderDesignRequest;
 import com.example.Kubera.dto.JewellerOrderReq;
 import com.example.Kubera.repositories.*;
 import jakarta.transaction.Transactional;
@@ -10,12 +11,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 
-
+@Service
 public class JewellerService {
 
     @Autowired
@@ -33,6 +36,9 @@ public class JewellerService {
 
     @Autowired
     private PaymentRepository paymentRepository;
+
+    @Autowired
+    private ProductInfoRepository productInfoRepository;
     
     @Transactional
     public ResponseEntity<?> placeOrder(JewellerOrderReq jor){
@@ -55,53 +61,64 @@ public class JewellerService {
 
             ArtistInfo artist = artistRepository.findById(jor.getArtistId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist not found"));
-
-            DesignInfo design = designRepository.findById(jor.getDesignId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Design not found"));
-            PaymentsTable payment = new PaymentsTable();
+            //create a for loop for the set of product Id I am getting
+            Set<JewellerOrderDesignRequest> desigReqs = jor.getDesignIds();
+            Set<ProductInfo> productDetails = null;
+            Set<PaymentsTable> productPayments = null;
             OrderTable order = new OrderTable();
 
-            payment.setPaymentStatus(OrderConstants.PAYMENT_PENDING);
-            BigDecimal TotalAmount = design.getPrice();
-            BigDecimal Token;
-            BigDecimal totalAmount = design.getPrice();
-            BigDecimal tokenAmount;
+            desigReqs.forEach((designReq) -> {
+                        DesignInfo design = designRepository.findById(designReq.getDesignId())
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Design not found"));
+                        BigDecimal designTotal = design.getPrice().multiply(BigDecimal.valueOf(designReq.getQuantity()));
+                        BigDecimal subtotal = BigDecimal.ZERO;
+                        subtotal = subtotal.add(designTotal);
 
-            if (totalAmount != null && totalAmount.compareTo(BigDecimal.ZERO) > 0) {
-                tokenAmount = totalAmount.multiply(BigDecimal.valueOf(0.05)); // 5% of total amount
-            } else {
-                tokenAmount = BigDecimal.valueOf(5000); // Default token amount
-            }
-            payment.setTotalAmount(totalAmount);
-            payment.setTokenAmount(tokenAmount);
+                        ProductInfo singleProd = new ProductInfo();
 
-            BigDecimal tax = totalAmount.subtract(
-                    totalAmount.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(103), 2, BigDecimal.ROUND_HALF_UP)
-            );
-            BigDecimal serviceTax = totalAmount.subtract(
-                    totalAmount.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(101), 2, BigDecimal.ROUND_HALF_UP)
-            );
+                // Calculate taxes (3% tax and 1% service charge)
+                        BigDecimal tax = subtotal.multiply(BigDecimal.valueOf(0.03)); // 3% tax
+                        BigDecimal serviceTax = subtotal.multiply(BigDecimal.valueOf(0.01)); // 1% service tax
+                        BigDecimal totalAmount = subtotal.add(tax).add(serviceTax);
+                        PaymentsTable payment = new PaymentsTable();
+                        payment.setTotalAmount(subtotal);
+                        payment.setTax(tax);
+                        payment.setServiceCharges(serviceTax);
+                        payment.setTotalAmount(totalAmount);
+                        payment.setPaymentStatus(OrderConstants.PAYMENT_PENDING); // Initially unpai// Initially token unpaid
+                        payment = paymentRepository.save(payment);
+                        productPayments.add(payment);
 
-            payment.setTax(tax);
-            payment.setServiceCharges(serviceTax);
-            payment.setDeliveryCharges(BigDecimal.valueOf(10000));
+                        //setting values of ProductInfo Table
+                        singleProd.setFulfilledSingle(false);
+                        singleProd.setJewellerGold(designReq.isJewellerGold());
+                        singleProd.setContractDesign(designReq.isNewContract());
+                        singleProd.setExistingDesign(singleProd.isExistingDesign());
+                        singleProd.setPayment(payment);
+                        singleProd.setDesign(design);
+                        singleProd.setPaid(false);
+                        singleProd.setOrderStatus(OrderConstants.ORDER_PLACED);
+                        singleProd.setOrderDescription(designReq.getOrderDescription());
+                        singleProd.setTokenPaid(false);
 
-            payment = paymentRepository.save(payment);
+                        singleProd = productInfoRepository.save(singleProd);
+                        productDetails.add(singleProd);
 
+
+            });
+            order.setOrderDate(LocalDate.now());
             order.setJeweller(jeweller);
             order.setArtist(artist);
-            order.setTokenPaid(false);
-            order.setOrderDate(LocalDate.now());
-            order.setPaid(false);
-            order.setOrderDescription(jor.getOrderDescription());
-            order.setDesign(design);
-            //set Date as currentDate
-            order.setOrderDate(LocalDate.now());
-            order.setIsFulfilled("No");
-            order.setOrderStatus(OrderConstants.ORDER_PLACED);
 
-            order.setPayment(payment);
+            order.setIsFulfilled(OrderConstants.ORDER_PLACED);//TODO different constants for Order Placed
+
+            order.setProducts(productDetails);
+            order.setPaid(getIfOrdersArePaid(productDetails));
+            order.setOrderStatus(OrderConstants.ORDER_PLACED);
+            order.setTokenPaid(getIfOrdersTokenPaid(productDetails));
+
             order = orderRepository.save(order);
+
             return ResponseEntity.ok(order);
 
         }
@@ -119,4 +136,27 @@ public class JewellerService {
 
 
     }
+
+    private boolean getIfOrdersArePaid(Set<ProductInfo> prodInfo){
+        boolean isPaid = true;
+        for (ProductInfo product : prodInfo) {
+            if (product.getPayment().getPaymentStatus().equals(OrderConstants.PAYMENT_PENDING)) {
+                return false;
+            }
+            if (!product.isPaid()) {
+                return false;
+            }
+        }
+        return true;
+    }
+    private boolean getIfOrdersTokenPaid(Set<ProductInfo> prodInfo){
+        for (ProductInfo product : prodInfo) {
+            if (!product.isTokenPaid()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
 }

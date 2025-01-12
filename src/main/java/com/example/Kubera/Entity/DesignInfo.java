@@ -41,5 +41,4 @@ public class DesignInfo {
 
     @Column(name = "carats")
     private float carats;
-    // Getters, setters, and constructors
 }

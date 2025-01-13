@@ -2,8 +2,8 @@ package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
-import com.example.Kubera.dto.JewellerOrderDesignRequest;
-import com.example.Kubera.dto.JewellerOrderReq;
+import com.example.Kubera.dto.requests.JewellerOrderDesignRequest;
+import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.repositories.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;

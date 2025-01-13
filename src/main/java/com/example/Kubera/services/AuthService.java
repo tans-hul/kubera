@@ -2,9 +2,15 @@ package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.JewellersInfo;
-import com.example.Kubera.dto.*;
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Security.JwtUtil;
+import com.example.Kubera.dto.requests.AgentSignupRequest;
+import com.example.Kubera.dto.requests.ArtistSignupRequest;
+import com.example.Kubera.dto.requests.JewellerSignupRequest;
+import com.example.Kubera.dto.requests.LoginRequest;
+import com.example.Kubera.dto.responses.ApiResponse;
+import com.example.Kubera.dto.responses.AuthResponse;
+import com.example.Kubera.dto.responses.LoginResponse;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.JewellerRepository;

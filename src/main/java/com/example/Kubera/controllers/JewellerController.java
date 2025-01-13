@@ -1,6 +1,6 @@
 package com.example.Kubera.controllers;
 
-import com.example.Kubera.dto.JewellerOrderReq;
+import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.services.JewellerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

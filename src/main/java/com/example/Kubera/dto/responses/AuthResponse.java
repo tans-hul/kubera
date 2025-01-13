@@ -1,4 +1,4 @@
-package com.example.Kubera.dto;
+package com.example.Kubera.dto.responses;
 
 import lombok.Getter;
 import lombok.Setter;

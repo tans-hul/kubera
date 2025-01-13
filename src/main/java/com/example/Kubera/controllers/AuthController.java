@@ -1,9 +1,9 @@
 package com.example.Kubera.controllers;
 
-import com.example.Kubera.dto.AgentSignupRequest;
-import com.example.Kubera.dto.ArtistSignupRequest;
-import com.example.Kubera.dto.JewellerSignupRequest;
-import com.example.Kubera.dto.LoginRequest;
+import com.example.Kubera.dto.requests.AgentSignupRequest;
+import com.example.Kubera.dto.requests.ArtistSignupRequest;
+import com.example.Kubera.dto.requests.JewellerSignupRequest;
+import com.example.Kubera.dto.requests.LoginRequest;
 import com.example.Kubera.services.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

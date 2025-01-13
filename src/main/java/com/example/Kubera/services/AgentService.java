@@ -1,18 +1,16 @@
 package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.*;
-import com.example.Kubera.dto.UpdateProductInfoRequest;
+import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.OrderRepository;
 import com.example.Kubera.repositories.ProductInfoRepository;
-import org.hibernate.query.Order;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Set;
 
 @Service

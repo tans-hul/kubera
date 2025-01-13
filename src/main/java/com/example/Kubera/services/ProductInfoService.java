@@ -18,7 +18,7 @@ public class ProductInfoService {
     @Autowired
     private AgentService agentService;
 
-    public ResponseEntity<?> editProductByAgent(ProductInfo updatedProduct){
+    public ResponseEntity<?> editProduct(ProductInfo updatedProduct){
         try {
             // Validate that the product exists
             ProductInfo existingProduct = productInfoRepository.findById(updatedProduct.getId())

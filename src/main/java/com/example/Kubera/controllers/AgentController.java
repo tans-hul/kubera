@@ -2,8 +2,7 @@ package com.example.Kubera.controllers;
 
 
 import com.example.Kubera.Entity.ProductInfo;
-import com.example.Kubera.dto.UpdateProductInfoRequest;
-import com.example.Kubera.repositories.AgentRepository;
+import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
 import com.example.Kubera.services.AgentService;
 import com.example.Kubera.services.ProductInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,14 +23,14 @@ public class AgentController {
     @Autowired
     private ProductInfoService productInfoService;
 
-    @PutMapping("/product")
-    @PreAuthorize("AGENT")
+    @PutMapping("/updateproduct")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<?> updateProductInfo(@RequestBody UpdateProductInfoRequest updatedProductInfo){
         //sets updated Field
         ProductInfo updatedProdInfo = agentService.getUpdatedProductInfoFromUpdateProdReq(updatedProductInfo);
         assert updatedProdInfo != null;
         //returns the whole Updated Product
-        return productInfoService.editProductByAgent(updatedProdInfo);
+        return productInfoService.editProduct(updatedProdInfo);
 
     }
 }

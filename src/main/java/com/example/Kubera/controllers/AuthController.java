@@ -1,6 +1,7 @@
 package com.example.Kubera.controllers;
 
 import com.example.Kubera.dto.AgentSignupRequest;
+import com.example.Kubera.dto.ArtistSignupRequest;
 import com.example.Kubera.dto.JewellerSignupRequest;
 import com.example.Kubera.dto.LoginRequest;
 import com.example.Kubera.services.AuthService;
@@ -27,11 +28,11 @@ public class AuthController {
         public ResponseEntity<?> signupJeweller(@RequestBody JewellerSignupRequest request) {
         return authService.registerJeweller(request);
     }
-//        @PostMapping("/artist/signup")
-//       @PreAuthorize("hasRole('AGENT')")
-//        public ResponseEntity<?> signupArtist(@RequestBody ArtistSignupRequest request) {
-//           return authService.registerArtist(request);
-//       }
+        @PostMapping("/artist/signup")
+       @PreAuthorize("hasRole('AGENT')")
+        public ResponseEntity<?> signupArtist(@RequestBody ArtistSignupRequest request) {
+           return authService.registerArtist(request);
+       }
         @PostMapping("/login")
         public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         return authService.login(request);

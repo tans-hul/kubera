@@ -75,6 +75,24 @@ public class AuthService {
         return ResponseEntity.ok("Jeweller registered successfully");
     }
 
+    public ResponseEntity<?> registerArtist(ArtistSignupRequest request){
+        String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        AgentInfo agent = agentRepository.findByUsername(agentUsername)
+                .orElseThrow(() -> new RuntimeException("Agent not found"));
+
+        ArtistInfo artist  = new ArtistInfo();
+        artist.setAddress(request.getAddress());
+        artist.setEmail(request.getEmail());
+        artist.setName(request.getName());
+        artist.setPhoneNumber(request.getPhoneNumber());
+        artist.setUsername(request.getUsername());
+        artist.setPassword(passwordEncoder.encode(request.getPassword()));
+        artist.setAgent(agent);
+
+        artistRepository.save(artist);
+        return ResponseEntity.ok("Artist registered successfully");
+    }
+
     // Similar method for Artist registration
 
     public ResponseEntity<?> login(LoginRequest request) {

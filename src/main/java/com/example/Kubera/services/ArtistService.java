@@ -5,6 +5,7 @@ import com.example.Kubera.dto.requests.UpdateProductByArtistReq;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.ProductInfoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,4 +24,6 @@ public class ArtistService {
         productInfo.setFulfilledSingle(updateProductByArtistReq.isFulfilledSingle());
         return productInfo;
     }
+
+
 }

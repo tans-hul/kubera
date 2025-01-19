@@ -85,4 +85,10 @@ public class AgentService {
         return productInfo;
     }
 
+    public ResponseEntity<?> getArtistByAgentId(Long AgentId){
+
+        return new ResponseEntity<>(artistRepository.findByAgentInfo(AgentId),HttpStatusCode.valueOf(200));
+
+    }
+
 }

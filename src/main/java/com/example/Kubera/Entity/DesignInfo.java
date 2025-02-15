@@ -2,6 +2,7 @@ package com.example.Kubera.Entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ public class DesignInfo {
     @ElementCollection
     @CollectionTable(name = "design_images", joinColumns = @JoinColumn(name = "design_id"))
     @Column(name = "image_path")
-    private List<String> images = new ArrayList<>();
+    private List<String> imagePaths = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "artist_id")

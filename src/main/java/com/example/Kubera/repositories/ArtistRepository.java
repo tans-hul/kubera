@@ -19,6 +19,6 @@ public interface ArtistRepository extends JpaRepository<ArtistInfo, Long> {
     boolean existsByEmail(String email);
     List<ArtistInfo> findByAgent(AgentInfo agent);
     List<ArtistInfo> findByNameContainingIgnoreCase(String name);
-    @Query("Select * from ArtistInfo a where a.agent.id = :agentId")
+    @Query("Select a from ArtistInfo a where a.agent.id = :agentId")
     List<ArtistInfo> findByAgentInfo(@Param("agentId") Long agentId);
 }

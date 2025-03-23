@@ -45,7 +45,6 @@ public class ProductInfo {
     private PaymentsTable payment;
 
 
-
     @ManyToOne
     @JoinColumn(name = "order_id")
     private OrderTable order;

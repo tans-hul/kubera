@@ -1,9 +1,13 @@
 package com.example.Kubera.services;
 
+import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.custumExceptions.ResourceNotFoundException;
+import com.example.Kubera.dto.requests.DesignUploadReq;
+import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.DesignRepository;
-import com.example.Kubera.services.CommanService.FileStorageService;
+import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
+import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException;
 import org.springframework.core.io.Resource;
@@ -25,7 +29,11 @@ public class DesignService {
     DesignRepository designRepository;
 
     @Autowired
-    private FileStorageService fileStorageService;
+    private GoogleCloudSetUp imgStorageService;
+
+
+    @Autowired
+    private ArtistRepository artistRepository;
 
 
     public ResponseEntity<?> getList() {
@@ -56,6 +64,53 @@ public class DesignService {
 
     }
 
+
+
+    public DesignInfo uploadDesign(DesignUploadReq designUploadReq){ DesignInfo designInfo = new DesignInfo();
+
+        designInfo.setDesignName(designUploadReq.getDesignName());
+        designInfo.setDesignStory(designUploadReq.getDesignStory());
+        designInfo.setDesignDescription(designUploadReq.getDesignDescription());
+        designInfo.setPrice(designUploadReq.getPrice());
+        designInfo.setWeight(designUploadReq.getWeight());
+        designInfo.setCarats(designUploadReq.getCarats());
+        //set it in te
+
+
+
+        // Set artist if artistId is provided
+        if (designUploadReq.getArtistId() != null) {
+            ArtistInfo artist = artistRepository.findById(designUploadReq.getArtistId())
+                    .orElse(null);
+            designInfo.setArtist(artist);
+        }
+        DesignInfo retDesign = designRepository.save(designInfo);
+
+        // Handle image uploads if any
+        List<String> imagePaths = new ArrayList<>();
+        if (designUploadReq.getImages() != null && !designUploadReq.getImages().isEmpty()) {
+            for (MultipartFile file : designUploadReq.getImages()) {
+                if (!file.isEmpty()) {
+                    // Save file to storage (implement your file storage logic)
+                    String imagePath = null;
+                    try {
+                        imagePath = imgStorageService.uploadImage(file, designUploadReq.getArtistId(), retDesign.getId() , file.getOriginalFilename());
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    imagePaths.add(imagePath);
+                }
+            }
+        }
+        retDesign.setImagePaths(imagePaths);
+
+        // Save the design
+        return designRepository.save(retDesign);
+    }
+
+
+
+
     public ResponseEntity<?> uplpoadImages(Long designId, List<MultipartFile> images) {
         try {
             // Validate input parameters
@@ -76,7 +131,7 @@ public class DesignService {
                     return ResponseEntity.badRequest().body("One or more files are empty");
                 }
 
-                String fileName = fileStorageService.storeFile(image);
+                String fileName = imgStorageService.uploadImage(image ,design.getArtist().getId(), designId , image.getOriginalFilename());
                 imagePaths.add(fileName);
             }
 
@@ -110,10 +165,10 @@ public class DesignService {
     }
 
     public ResponseEntity<?> getImage(Long designId,String fileName){
-        Resource resource = fileStorageService.loadFileAsResource(fileName);
+
 
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_JPEG) // Adjust based on your image type
-                .body(resource);
+                .body("resource");
     }
 }

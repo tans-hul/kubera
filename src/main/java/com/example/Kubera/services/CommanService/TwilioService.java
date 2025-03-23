@@ -9,8 +9,7 @@ import com.twilio.exception.ApiException;
 import com.twilio.rest.api.v2010.account.Call;
 import com.twilio.type.PhoneNumber;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -19,10 +18,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.NoSuchElementException;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TwilioService {
-    private static final Logger logger = LoggerFactory.getLogger(TwilioService.class);
 
     @Value("${twilio.phone.number}")
     private String twilioPhoneNumber;
@@ -47,12 +46,12 @@ public class TwilioService {
      * @return Call SID or error message
      */
     private String callFromUser(String userPhone, String agentPhone) {
-        logger.debug("Initiating call from {} to {} via Twilio number {}", userPhone, agentPhone, twilioPhoneNumber);
+        log.info("Initiating call from {} to {} via Twilio number {}", userPhone, agentPhone, twilioPhoneNumber);
 
         try {
             // Create the TwiML URL
 //            URI twimlUrl = URI.create(baseUrl + "/api/calls/connect?targetPhone=" + agentPhone);
-//            logger.debug("Using TwiML URL: {}", twimlUrl);
+//            log.debug("Using TwiML URL: {}", twimlUrl);
 
             // Initiate the call
             Call call = Call.creator(
@@ -61,13 +60,13 @@ public class TwilioService {
                     generateConnectTwiml(agentPhone)
             ).create();
 
-            logger.info("Call successfully initiated with SID: {}", call.getSid());
+            log.info("Call successfully initiated with SID: {}", call.getSid());
             return "Call initiated with SID: " + call.getSid();
         } catch (ApiException e) {
-            logger.error("Twilio API error while initiating call: {} - {}", e.getCode(), e.getMessage(), e);
+            log.error("Twilio API error while initiating call: {} - {}", e.getCode(), e.getMessage(), e);
             return "Failed to initiate call: " + e.getMessage();
         } catch (Exception e) {
-            logger.error("Unexpected error while initiating call", e);
+            log.error("Unexpected error while initiating call", e);
             return "Failed to initiate call due to system error: " + e.getMessage();
         }
     }
@@ -80,7 +79,7 @@ public class TwilioService {
      * @return TwiML response as a string
      */
     public String generateConnectTwiml(String targetPhone) {
-        logger.debug("Generating TwiML to connect call to: {}", targetPhone);
+        log.debug("Generating TwiML to connect call to: {}", targetPhone);
 
         // TwiML to connect the call to the target
         return "<Response>" +
@@ -99,45 +98,45 @@ public class TwilioService {
      * @return Call SID or error message
      */
     public String callFromAgentToJeweler(Long agentId, Long jewelerId) {
-        logger.info("Processing call request from Agent ID: {} to Jeweler ID: {}", agentId, jewelerId);
+        log.info("Processing call request from Agent ID: {} to Jeweler ID: {}", agentId, jewelerId);
 
         try {
             // Fetch agent information
             AgentInfo agentInfo = agentRepository.findById(agentId)
                     .orElseThrow(() -> {
-                        logger.error("Agent with ID {} not found", agentId);
+                        log.error("Agent with ID {} not found", agentId);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found");
                     });
-            logger.debug("Found agent: {}", agentInfo.getName());
+            log.debug("Found agent: {}", agentInfo.getName());
 
             // Fetch jeweler information
             JewellersInfo jewellersInfo = jewellerRepository.findById(jewelerId)
                     .orElseThrow(() -> {
-                        logger.error("Jeweler with ID {} not found", jewelerId);
+                        log.error("Jeweler with ID {} not found", jewelerId);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweler not found");
                     });
-            logger.debug("Found jeweler: {}", jewellersInfo.getName());
+            log.debug("Found jeweler: {}", jewellersInfo.getName());
 
             // Verify relationship between agent and jeweler
             if (!agentInfo.getJewellers().contains(jewellersInfo)) {
-                logger.warn("Authorization failure: Agent ID {} is not connected to Jeweler ID {}",
+                log.warn("Authorization failure: Agent ID {} is not connected to Jeweler ID {}",
                         agentId, jewelerId);
                 return "Error: Agent is not authorized to contact this jeweler";
             }
 
             // Validate phone numbers
             if (isInvalidPhoneNumber(agentInfo.getPhoneNumber())) {
-                logger.error("Invalid agent phone number: {}", agentInfo.getPhoneNumber());
+                log.error("Invalid agent phone number: {}", agentInfo.getPhoneNumber());
                 return "Error: Invalid agent phone number";
             }
 
             if (isInvalidPhoneNumber(jewellersInfo.getPhoneNumber())) {
-                logger.error("Invalid jeweler phone number: {}", jewellersInfo.getPhoneNumber());
+                log.error("Invalid jeweler phone number: {}", jewellersInfo.getPhoneNumber());
                 return "Error: Invalid jeweler phone number";
             }
 
             // Initiate the call
-            logger.info("Initiating call from agent {} to jeweler {}",
+            log.info("Initiating call from agent {} to jeweler {}",
                     agentInfo.getName(), jewellersInfo.getName());
             return callFromUser(agentInfo.getPhoneNumber(), jewellersInfo.getPhoneNumber());
 
@@ -145,10 +144,10 @@ public class TwilioService {
             // Rethrow Spring exceptions
             throw e;
         } catch (NoSuchElementException e) {
-            logger.error("Entity not found", e);
+            log.error("Entity not found", e);
             return "Error: Required entity not found";
         } catch (Exception e) {
-            logger.error("Unexpected error while processing call from Agent ID: {} to Jeweler ID: {}",
+            log.error("Unexpected error while processing call from Agent ID: {} to Jeweler ID: {}",
                     agentId, jewelerId, e);
             return "Error in making call: " + e.getMessage();
         }
@@ -162,47 +161,47 @@ public class TwilioService {
      * @return Call SID or error message
      */
     public String callFromJewelerToAgent(Long jewelerId) {
-        logger.info("Processing call request from Jeweler ID: {} to their agent", jewelerId);
+        log.info("Processing call request from Jeweler ID: {} to their agent", jewelerId);
 
         try {
             // Fetch jeweler information
             JewellersInfo jewellersInfo = jewellerRepository.findById(jewelerId)
                     .orElseThrow(() -> {
-                        logger.error("Jeweler with ID {} not found", jewelerId);
+                        log.error("Jeweler with ID {} not found", jewelerId);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweler not found");
                     });
-            logger.debug("Found jeweler: {}", jewellersInfo.getName());
+            log.debug("Found jeweler: {}", jewellersInfo.getName());
 
             // Get the agent for this jeweler
             AgentInfo agentInfo = jewellersInfo.getAgent();
 
             // Check if the jeweler has an assigned agent
             if (agentInfo == null) {
-                logger.warn("Jeweler ID {} does not have an assigned agent", jewelerId);
+                log.warn("Jeweler ID {} does not have an assigned agent", jewelerId);
                 return "Error: Jeweler does not have an assigned agent";
             }
-            logger.debug("Found assigned agent: {}", agentInfo.getName());
+            log.debug("Found assigned agent: {}", agentInfo.getName());
 
             // Verify relationship between jeweler and agent (double-check bidirectional relationship)
             if (!agentInfo.getJewellers().contains(jewellersInfo)) {
-                logger.warn("Relationship verification failed: Agent ID {} is not connected to Jeweler ID {}",
+                log.warn("Relationship verification failed: Agent ID {} is not connected to Jeweler ID {}",
                         agentInfo.getId(), jewelerId);
                 return "Error: Agent is not properly connected to this jeweler";
             }
 
             // Validate phone numbers
             if (isInvalidPhoneNumber(jewellersInfo.getPhoneNumber())) {
-                logger.error("Invalid jeweler phone number: {}", jewellersInfo.getPhoneNumber());
+                log.error("Invalid jeweler phone number: {}", jewellersInfo.getPhoneNumber());
                 return "Error: Invalid jeweler phone number";
             }
 
             if (isInvalidPhoneNumber(agentInfo.getPhoneNumber())) {
-                logger.error("Invalid agent phone number: {}", agentInfo.getPhoneNumber());
+                log.error("Invalid agent phone number: {}", agentInfo.getPhoneNumber());
                 return "Error: Invalid agent phone number";
             }
 
             // Initiate the call
-            logger.info("Initiating call from jeweler {} to agent {}",
+            log.info("Initiating call from jeweler {} to agent {}",
                     jewellersInfo.getName(), agentInfo.getName());
             return callFromUser(jewellersInfo.getPhoneNumber(), agentInfo.getPhoneNumber());
 
@@ -210,10 +209,10 @@ public class TwilioService {
             // Rethrow Spring exceptions
             throw e;
         } catch (NoSuchElementException e) {
-            logger.error("Entity not found", e);
+            log.error("Entity not found", e);
             return "Error: Required entity not found";
         } catch (Exception e) {
-            logger.error("Unexpected error while processing call from Jeweler ID: {} to their agent",
+            log.error("Unexpected error while processing call from Jeweler ID: {} to their agent",
                     jewelerId, e);
             return "Error in making call: " + e.getMessage();
         }

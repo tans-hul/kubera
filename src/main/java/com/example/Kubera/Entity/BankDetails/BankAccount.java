@@ -27,6 +27,6 @@ public class BankAccount {
     @Column(name = "branch_name")
     private String branchName;
 
-    @OneToOne(mappedBy = "primaryBankAccount")
-    private ArtistWallet wallet;
+//    @OneToOne(mappedBy = "primaryBankAccount")
+//    private ArtistWallet wallet;
 }

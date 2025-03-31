@@ -31,12 +31,15 @@ public class ArtistInfo {
     @Column(name = "phone_number")
     private String phoneNumber;
 
+    @OneToOne
+    @JoinColumn(name = "artist_wallet", nullable = true)
+    private ArtistWallet artistWallet;
+
     @ManyToOne
     @JoinColumn(name = "agent_id")
     private AgentInfo agent;
 
     @OneToMany(mappedBy = "artist")
-
     private Set<DesignInfo> designs = new HashSet<>();
 
 }

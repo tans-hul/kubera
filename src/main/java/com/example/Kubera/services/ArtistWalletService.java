@@ -5,11 +5,13 @@ import com.example.Kubera.dto.WalletChange.WalletAddOrDedMoneyReq;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.ArtistWalletRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-
+@Service
 public class ArtistWalletService {
     @Autowired
     private ArtistWalletRepository artistWalletRepository;
@@ -44,5 +46,15 @@ public class ArtistWalletService {
             return new ResponseEntity<>("Wallet doesn't Belong to Artist ", HttpStatusCode.valueOf(310));
         }
 
+    }
+
+
+    public ResponseEntity<ArtistWallet> addWalletToArtist(ArtistWallet artistWallet) {
+        try {
+            ArtistWallet artistWall = artistWalletRepository.save(artistWallet);
+            return new ResponseEntity<>(artistWall, HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>(artistWallet, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 }

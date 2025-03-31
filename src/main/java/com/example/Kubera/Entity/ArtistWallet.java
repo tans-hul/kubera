@@ -21,7 +21,7 @@ public class ArtistWallet {
     @Column(name = "balance", nullable = false)
     private BigDecimal balance = BigDecimal.ZERO;
 
-    @OneToOne(cascade = CascadeType.ALL, optional = false)
-    @JoinColumn(name = "primary_bank_account_id", nullable = false)
-    private BankAccount primaryBankAccount;
+//    @OneToOne(cascade = CascadeType.ALL)
+//    @JoinColumn(name = "primary_bank_account_id", nullable = true)
+//    private BankAccount primaryBankAccount;
 }

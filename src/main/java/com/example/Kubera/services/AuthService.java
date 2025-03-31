@@ -1,6 +1,7 @@
 package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.ArtistInfo;
+import com.example.Kubera.Entity.ArtistWallet;
 import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Security.JwtUtil;
@@ -13,8 +14,10 @@ import com.example.Kubera.dto.responses.AuthResponse;
 import com.example.Kubera.dto.responses.LoginResponse;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
+import com.example.Kubera.repositories.ArtistWalletRepository;
 import com.example.Kubera.repositories.JewellerRepository;
 import lombok.extern.log4j.Log4j;
+import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 @Log4j
 @Service
@@ -41,6 +45,9 @@ public class AuthService {
 
     @Autowired
     private ArtistRepository artistRepository;
+
+    @Autowired
+    private ArtistWalletRepository artistWalletRepository;
 
     public ResponseEntity<?> registerAgent(AgentSignupRequest request) {
         if (agentRepository.existsByUsername(request.getUsername())) {
@@ -95,7 +102,17 @@ public class AuthService {
         artist.setPassword(passwordEncoder.encode(request.getPassword()));
         artist.setAgent(agent);
 
-        artistRepository.save(artist);
+        ArtistInfo retArtist = artistRepository.save(artist);
+        //call wallet to add wallet to artist
+        log.info(retArtist.getId());
+        ArtistWallet artistWallet = new ArtistWallet();
+        artistWallet.setArtist(retArtist);
+        artistWallet.setBalance(new BigDecimal(0));
+        //set Bank account later in next step after the artist wallet is set
+        ArtistWallet retWallet = artistWalletRepository.save(artistWallet);
+
+        retArtist.setArtistWallet(retWallet);
+        artistRepository.save(retArtist);
         return ResponseEntity.ok("Artist registered successfully");
     }
 

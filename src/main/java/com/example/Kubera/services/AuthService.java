@@ -16,8 +16,8 @@ import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.ArtistWalletRepository;
 import com.example.Kubera.repositories.JewellerRepository;
-import lombok.extern.log4j.Log4j;
-import org.checkerframework.checker.units.qual.A;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,9 +27,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.Optional;
-@Log4j
 @Service
 public class AuthService {
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
+
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -70,8 +71,8 @@ public class AuthService {
     public ResponseEntity<?> registerJeweller(JewellerSignupRequest request) {
         // Get current agent from security context
         String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
-        log.info("Security Context Holder: " + SecurityContextHolder.getContext().toString());
-        log.info("Agent username: " + agentUsername);
+        logger.info("Security Context Holder: " + SecurityContextHolder.getContext().toString());
+        logger.info("Agent username: " + agentUsername);
         AgentInfo agent = agentRepository.findByUsername(agentUsername)
                 .orElseThrow(() -> new RuntimeException("Agent not found"));
 
@@ -104,7 +105,7 @@ public class AuthService {
 
         ArtistInfo retArtist = artistRepository.save(artist);
         //call wallet to add wallet to artist
-        log.info(retArtist.getId());
+        logger.info(retArtist.getId().toString());
         ArtistWallet artistWallet = new ArtistWallet();
         artistWallet.setArtist(retArtist);
         artistWallet.setBalance(new BigDecimal(0));

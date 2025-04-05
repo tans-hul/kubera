@@ -4,6 +4,8 @@ import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.StorageException;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -16,8 +18,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 @Service
-@Slf4j
 public class GoogleCloudSetUp {
+
+    private static final Logger logger = LoggerFactory.getLogger(GoogleCloudSetUp.class);
+
     @Autowired
     private Storage storage;
 
@@ -39,35 +43,35 @@ public class GoogleCloudSetUp {
         try {
             // Check if file is empty
             if (file == null || file.isEmpty()) {
-                log.error("Failed to upload image: File is empty or null");
+                logger.error("Failed to upload image: File is empty or null");
                 throw new IllegalArgumentException("Cannot upload empty file");
             }
 
             // Validate file content type
             String contentType = file.getContentType();
             if (contentType == null || !contentType.startsWith("image/")) {
-                log.error("Failed to upload image: Invalid content type - {}", contentType);
+                logger.error("Failed to upload image: Invalid content type - {}", contentType);
                 throw new IllegalArgumentException("Only image files are allowed");
             }
 
             // Check artist and design IDs
             if (artistId <= 0 || designId <= 0) {
-                log.error("Failed to upload image: Invalid artistId ({}) or designId ({})", artistId, designId);
+                logger.error("Failed to upload image: Invalid artistId ({}) or designId ({})", artistId, designId);
                 throw new IllegalArgumentException("Invalid artist or design ID");
             }
 
             // Use original filename if none provided
             String originalFilename = StringUtils.hasText(filename) ? filename : file.getOriginalFilename();
             if (originalFilename == null || originalFilename.isEmpty()) {
-                log.error("Failed to upload image: No filename available");
+                logger.error("Failed to upload image: No filename available");
                 throw new IllegalArgumentException("Filename cannot be determined");
             }
 
-            log.info("Starting upload of file {} for artist {} and design {}", originalFilename, artistId, designId);
+            logger.info("Starting upload of file {} for artist {} and design {}", originalFilename, artistId, designId);
 
             // Generate full path using the helper method
             String fullPath = folderPathGen(artistId, designId, originalFilename);
-            log.debug("Generated storage path: {}", fullPath);
+            logger.debug("Generated storage path: {}", fullPath);
 
             // Prepare GCS blob information
             BlobId blobId = BlobId.of(bucketName, fullPath);
@@ -79,16 +83,16 @@ public class GoogleCloudSetUp {
             try {
                 storage.create(blobInfo, file.getBytes());
                 String publicUrl = "https://storage.googleapis.com/" + bucketName + "/" + fullPath;
-                log.info("Successfully uploaded image to {}", publicUrl);
+                logger.info("Successfully uploaded image to {}", publicUrl);
                 return publicUrl;
             } catch (StorageException e) {
-                log.error("Google Cloud Storage error during upload: {}", e.getMessage(), e);
+                logger.error("Google Cloud Storage error during upload: {}", e.getMessage(), e);
                 throw new IOException("Failed to upload file to Google Cloud Storage: " + e.getMessage(), e);
             }
         } catch (Exception e) {
-            // Log all exceptions not already caught
+            // logger all exceptions not already caught
             if (!(e instanceof IllegalArgumentException)) {
-                log.error("Unexpected error during image upload: {}", e.getMessage(), e);
+                logger.error("Unexpected error during image upload: {}", e.getMessage(), e);
             }
             throw e; // Re-throw to allow caller to handle
         }

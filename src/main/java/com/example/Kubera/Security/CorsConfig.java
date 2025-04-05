@@ -18,9 +18,8 @@ public class CorsConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**") // Apply to all endpoints
-                        .allowedOrigins("http://localhost:5173/") // Allowed origins
+                        .allowedOrigins("*") // Allow any origin
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS") // Allowed HTTP methods
-                        .allowCredentials(true) // Allow cookies
                         .maxAge(3600); // Cache preflight request results for 1 hour (in seconds)
             }
         };

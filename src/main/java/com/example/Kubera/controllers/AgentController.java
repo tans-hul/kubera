@@ -1,25 +1,44 @@
 package com.example.Kubera.controllers;
 
 
+import com.example.Kubera.Entity.AgentInfo;
+import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.ProductInfo;
 import com.example.Kubera.dto.requests.GetArtistByAgentReq;
 import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
+import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.services.AgentService;
+import com.example.Kubera.services.CommanService.TwilioService;
+import com.example.Kubera.services.JewellerService;
 import com.example.Kubera.services.ProductInfoService;
+import org.checkerframework.checker.units.qual.A;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/agent")
+@CrossOrigin(origins = "*")
 public class AgentController {
+
+    private static Logger logger = LoggerFactory.getLogger(AgentController.class);
 
     @Autowired
     private AgentService agentService;
 
     @Autowired
     private ProductInfoService productInfoService;
+
+    @Autowired
+    TwilioService twilioService;
+
+    @Autowired
+    JewellerService jewellerService;
 
     @PutMapping("/updateproduct")
     @PreAuthorize("hasRole('AGENT')")
@@ -35,5 +54,16 @@ public class AgentController {
     @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<?> getArtistyAgent(@RequestBody GetArtistByAgentReq req){
         return agentService.getArtistByAgentId(req.getArtist_id());
+    }
+
+    @GetMapping("/call")
+        public ResponseEntity<?> call(){
+        AgentInfo agentInfo = agentService.getAgentById(1L);
+        JewellersInfo jewellersInfo = jewellerService.getJewellerById(1L);
+        logger.info("Found agent: {}", agentInfo.getName());
+        assert jewellersInfo != null;
+        assert agentInfo != null;
+        twilioService.callFromAgentToJeweler(agentInfo.getUsername(), jewellersInfo.getUsername());
+        return ResponseEntity.ok("Call placed successfully");
     }
 }

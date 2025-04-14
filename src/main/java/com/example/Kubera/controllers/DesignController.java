@@ -5,6 +5,8 @@ import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.services.ArtistService;
 import com.example.Kubera.services.DesignService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,8 +21,12 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@CrossOrigin(origins = "*")
 @RequestMapping("/api/design")
 public class DesignController {
+
+    private final static Logger logger = LoggerFactory.getLogger(DesignController.class);
+
     @Autowired
     DesignService designService;
     @Autowired
@@ -58,9 +64,10 @@ public class DesignController {
 
     @PostMapping("/design/Post")
     @PreAuthorize("hasRole('ARTIST') or hasRole('AGENT')")
-    public ResponseEntity<?> uploadNewDesign(@RequestParam DesignUploadReq designUploadReq,
+    public ResponseEntity<?> uploadNewDesign(@ModelAttribute DesignUploadReq designUploadReq,
                                              Authentication authentication) {
         try {
+            logger.info("Uploading new design: {}", designUploadReq);
             // Validate the request if needed
             if (designUploadReq.getDesignName() == null || designUploadReq.getDesignName().trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Design name is required");

@@ -2,9 +2,11 @@ package com.example.Kubera.services.CommanService;
 
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Entity.JewellersInfo;
+import com.example.Kubera.Security.TwillioConfig;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.JewellerRepository;
+import com.twilio.Twilio;
 import com.twilio.exception.ApiException;
 import com.twilio.rest.api.v2010.account.Call;
 import com.twilio.type.PhoneNumber;
@@ -30,6 +32,10 @@ public class TwilioService {
     @Value("${app.base.url}")
     private String baseUrl;
 
+
+    @Value("${twilio.auth.token}")
+    private String authToken;
+
     @Autowired
     private AgentRepository agentRepository;
 
@@ -38,6 +44,9 @@ public class TwilioService {
 
     @Autowired
     private ArtistRepository artistRepository;
+
+    @Value("${twilio.account.sid}")
+    private String applicationSid;
 
     /**
      * Initiates a call between two parties using Twilio as an intermediary
@@ -50,16 +59,16 @@ public class TwilioService {
         logger.info("Initiating call from {} to {} via Twilio number {}", userPhone, agentPhone, twilioPhoneNumber);
 
         try {
-            // Create the TwiML URL
-//            URI twimlUrl = URI.create(baseUrl + "/api/calls/connect?targetPhone=" + agentPhone);
-//            logger.debug("Using TwiML URL: {}", twimlUrl);
-
+            Twilio.init(applicationSid,authToken);
+//            logger.info(Twilio.getUserAgentExtensions().toString());
             // Initiate the call
             Call call = Call.creator(
                     new PhoneNumber(userPhone),
                     new PhoneNumber(twilioPhoneNumber),
                     generateConnectTwiml(agentPhone)
-            ).create();
+            ).setApplicationSid(applicationSid).create();
+
+
 
             logger.info("Call successfully initiated with SID: {}", call.getSid());
             return "Call initiated with SID: " + call.getSid();
@@ -94,26 +103,27 @@ public class TwilioService {
      * Initiates a call from an agent to a jeweler
      * Verifies the relationship before initiating the call
      *
-     * @param agentId The ID of the agent
-     * @param jewelerId The ID of the jeweler
+     * @param agentUsername The ID of the agent
+     * @param jewelerUsername The ID of the jeweler
      * @return Call SID or error message
      */
-    public String callFromAgentToJeweler(Long agentId, Long jewelerId) {
-        logger.info("Processing call request from Agent ID: {} to Jeweler ID: {}", agentId, jewelerId);
+
+    public String callFromAgentToJeweler(String agentUsername, String jewelerUsername) {
+        logger.info("Processing call request from Agent ID: {} to Jeweler ID: {}", agentUsername, jewelerUsername);
 
         try {
             // Fetch agent information
-            AgentInfo agentInfo = agentRepository.findById(agentId)
+            AgentInfo agentInfo = agentRepository.findByUsername(agentUsername)
                     .orElseThrow(() -> {
-                        logger.error("Agent with ID {} not found", agentId);
+                        logger.error("Agent with Username {} not found", agentUsername);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found");
                     });
             logger.debug("Found agent: {}", agentInfo.getName());
 
             // Fetch jeweler information
-            JewellersInfo jewellersInfo = jewellerRepository.findById(jewelerId)
+            JewellersInfo jewellersInfo = jewellerRepository.findByUsername(jewelerUsername)
                     .orElseThrow(() -> {
-                        logger.error("Jeweler with ID {} not found", jewelerId);
+                        logger.error("Jeweler with Username {} not found", jewelerUsername);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweler not found");
                     });
             logger.debug("Found jeweler: {}", jewellersInfo.getName());
@@ -121,7 +131,7 @@ public class TwilioService {
             // Verify relationship between agent and jeweler
             if (!agentInfo.getJewellers().contains(jewellersInfo)) {
                 logger.warn("Authorization failure: Agent ID {} is not connected to Jeweler ID {}",
-                        agentId, jewelerId);
+                        agentUsername, jewelerUsername);
                 return "Error: Agent is not authorized to contact this jeweler";
             }
 
@@ -148,8 +158,8 @@ public class TwilioService {
             logger.error("Entity not found", e);
             return "Error: Required entity not found";
         } catch (Exception e) {
-            logger.error("Unexpected error while processing call from Agent ID: {} to Jeweler ID: {}",
-                    agentId, jewelerId, e);
+            logger.error("Unexpected error while processing call from Agent Username: {} to Jeweler Username: {}",
+                    agentUsername, jewelerUsername, e);
             return "Error in making call: " + e.getMessage();
         }
     }
@@ -235,7 +245,7 @@ public class TwilioService {
         }
 
         // Should start with + and contain only digits after that
-        if (!phoneNumber.startsWith("+") || phoneNumber.length() < 8) {
+        if (!phoneNumber.startsWith("+") || phoneNumber.length() < 12) {
             return true;
         }
 

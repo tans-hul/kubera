@@ -6,15 +6,23 @@ import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.OrderRepository;
 import com.example.Kubera.repositories.ProductInfoRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Set;
 
 @Service
 public class AgentService {
+
+    private static Logger logger = LoggerFactory.getLogger(AgentService.class);
+
     @Autowired
     private AgentRepository agentRepository;
 
@@ -44,7 +52,7 @@ public class AgentService {
             Set<OrderTable> ordersSet = new java.util.HashSet<>();
 
             // Process all artists associated with the agent
-            Set<ArtistInfo> artistSet = agent.getArtists();
+            List<ArtistInfo> artistSet = agent.getArtists();
             if (artistSet != null) {
                 artistSet.forEach(artist -> {
                     ordersSet.addAll(orderRepository.findOrdersByArtistId(artist.getId()));
@@ -52,7 +60,7 @@ public class AgentService {
             }
 
             // Process all jewellers associated with the agent
-            Set<JewellersInfo> jewellersSet = agent.getJewellers();
+            List<JewellersInfo> jewellersSet = agent.getJewellers();
             if (jewellersSet != null) {
                 jewellersSet.forEach(jeweller -> {
                     ordersSet.addAll(orderRepository.findOrderByJewellerId(jeweller.getId()));
@@ -89,6 +97,13 @@ public class AgentService {
 
         return new ResponseEntity<>(artistRepository.findByAgentInfo(AgentId),HttpStatusCode.valueOf(200));
 
+    }
+
+    public AgentInfo getAgentById(Long agentId){
+        return artistRepository.findById(agentId)
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"))
+                .getAgent();
     }
 
 }

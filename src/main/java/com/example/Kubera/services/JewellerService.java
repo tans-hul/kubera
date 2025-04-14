@@ -6,6 +6,8 @@ import com.example.Kubera.dto.requests.JewellerOrderDesignRequest;
 import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.repositories.*;
 import jakarta.transaction.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,10 @@ import java.util.Set;
 
 @Service
 public class JewellerService {
+
+
+    private static final Logger logger = LoggerFactory.getLogger(JewellerService.class);
+
 
     @Autowired
     private JewellerRepository jewellerRepository;
@@ -156,6 +162,11 @@ public class JewellerService {
             }
         }
         return true;
+    }
+
+    public JewellersInfo getJewellerById(Long jewellerId) {
+        return jewellerRepository.findById(jewellerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweller not found"));
     }
 
 

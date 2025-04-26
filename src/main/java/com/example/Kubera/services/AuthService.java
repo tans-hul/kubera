@@ -82,7 +82,7 @@ public class AuthService {
         jeweller.setPassword(passwordEncoder.encode(request.getPassword()));
         jeweller.setEmail(request.getEmail());
         jeweller.setAddress(request.getAddress());
-        jeweller.setPhoneNumber(request.getPhoneNumber());
+        jeweller.setPhoneNumber(request.getPhoneNumber());//TODO:create a phone number validator
         jeweller.setAgent(agent);
 
         jewellerRepository.save(jeweller);

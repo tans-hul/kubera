@@ -6,7 +6,9 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -23,7 +25,7 @@ public class OrderTable {
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "order_id")
-    private Set<PaymentsTable> paymentSet = new HashSet<>();
+    private List<PaymentsTable> paymentSet = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "artist_id")
@@ -33,7 +35,7 @@ public class OrderTable {
     private String isFulfilled;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
-    private Set<ProductInfo> products = new HashSet<>();
+    private List<ProductInfo> products = new ArrayList<>();
 
     @Column(name = "is_paid")
     private boolean isPaid;

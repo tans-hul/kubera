@@ -10,6 +10,7 @@ import com.twilio.Twilio;
 import com.twilio.exception.ApiException;
 import com.twilio.rest.api.v2010.account.Call;
 import com.twilio.type.PhoneNumber;
+import com.twilio.type.Twiml;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,10 +30,6 @@ public class TwilioService {
     @Value("${twilio.phone.number}")
     private String twilioPhoneNumber;
 
-    @Value("${app.base.url}")
-    private String baseUrl;
-
-
     @Value("${twilio.auth.token}")
     private String authToken;
 
@@ -46,7 +43,12 @@ public class TwilioService {
     private ArtistRepository artistRepository;
 
     @Value("${twilio.account.sid}")
-    private String applicationSid;
+    private String accountSid;
+
+
+
+    @Value("${twilio.sip.domain}")
+    private String sipDomain;
 
     /**
      * Initiates a call between two parties using Twilio as an intermediary
@@ -59,18 +61,15 @@ public class TwilioService {
         logger.info("Initiating call from {} to {} via Twilio number {}", userPhone, agentPhone, twilioPhoneNumber);
 
         try {
-            Twilio.init(applicationSid,authToken);
-//            logger.info(Twilio.getUserAgentExtensions().toString());
-            // Initiate the call
+            Twilio.init(accountSid, authToken);
+
             Call call = Call.creator(
-                    new PhoneNumber(userPhone),
-                    new PhoneNumber(twilioPhoneNumber),
-                    generateConnectTwiml(agentPhone)
-            ).setApplicationSid(applicationSid).create();
+                            new PhoneNumber(userPhone),
+                            new PhoneNumber(twilioPhoneNumber),
+                            new Twiml(generateConnectTwiml(agentPhone))
+                    )
+                    .create();
 
-
-
-            logger.info("Call successfully initiated with SID: {}", call.getSid());
             return "Call initiated with SID: " + call.getSid();
         } catch (ApiException e) {
             logger.error("Twilio API error while initiating call: {} - {}", e.getCode(), e.getMessage(), e);
@@ -89,9 +88,6 @@ public class TwilioService {
      * @return TwiML response as a string
      */
     public String generateConnectTwiml(String targetPhone) {
-        logger.debug("Generating TwiML to connect call to: {}", targetPhone);
-
-        // TwiML to connect the call to the target
         return "<Response>" +
                 "<Dial callerId=\"" + twilioPhoneNumber + "\">" +
                 "<Number>" + targetPhone + "</Number>" +
@@ -109,7 +105,7 @@ public class TwilioService {
      */
 
     public String callFromAgentToJeweler(String agentUsername, String jewelerUsername) {
-        logger.info("Processing call request from Agent ID: {} to Jeweler ID: {}", agentUsername, jewelerUsername);
+        logger.info("Processin g call request from Agent ID: {} to Jeweler ID: {}", agentUsername, jewelerUsername);
 
         try {
             // Fetch agent information

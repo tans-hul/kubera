@@ -11,8 +11,6 @@ public class TwillioConfig {
     @Value("${twilio.account.sid}")
     private String accountSid;
 
-
-
     public void init() {
 
 

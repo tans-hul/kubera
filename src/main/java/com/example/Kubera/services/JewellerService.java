@@ -4,6 +4,7 @@ import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
 import com.example.Kubera.dto.requests.JewellerOrderDesignRequest;
 import com.example.Kubera.dto.requests.JewellerOrderReq;
+import com.example.Kubera.dto.responses.GetOrderListByJewellerRes;
 import com.example.Kubera.repositories.*;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -18,7 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class JewellerService {
@@ -45,7 +48,17 @@ public class JewellerService {
 
     @Autowired
     private ProductInfoRepository productInfoRepository;
-    
+
+
+
+    public JewellersInfo findByUsername(String username) {
+        return jewellerRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Jeweller not found with username: " + username
+                ));
+    }
+
     @Transactional
     public ResponseEntity<?> placeOrder(JewellerOrderReq jor){
 
@@ -68,9 +81,9 @@ public class JewellerService {
             ArtistInfo artist = artistRepository.findById(jor.getArtistId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist not found"));
             //create a for loop for the set of product Id I am getting
-            Set<JewellerOrderDesignRequest> desigReqs = jor.getDesignIds();
-            Set<ProductInfo> productDetails = null;
-            Set<PaymentsTable> productPayments = null;
+            List<JewellerOrderDesignRequest> desigReqs = jor.getDesignIds();
+            List<ProductInfo> productDetails = null;
+            List<PaymentsTable> productPayments = null;
             OrderTable order = new OrderTable();
 
             desigReqs.forEach((designReq) -> {
@@ -143,7 +156,7 @@ public class JewellerService {
 
     }
 
-    private boolean getIfOrdersArePaid(Set<ProductInfo> prodInfo){
+    private boolean getIfOrdersArePaid(List<ProductInfo> prodInfo){
         boolean isPaid = true;
         for (ProductInfo product : prodInfo) {
             if (product.getPayment().getPaymentStatus().equals(OrderConstants.PAYMENT_PENDING)) {
@@ -155,7 +168,7 @@ public class JewellerService {
         }
         return true;
     }
-    private boolean getIfOrdersTokenPaid(Set<ProductInfo> prodInfo){
+    private boolean getIfOrdersTokenPaid(List<ProductInfo> prodInfo){
         for (ProductInfo product : prodInfo) {
             if (!product.isTokenPaid()) {
                 return false;
@@ -168,6 +181,102 @@ public class JewellerService {
         return jewellerRepository.findById(jewellerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweller not found"));
     }
+
+    public List<GetOrderListByJewellerRes> getAllOrders(Long jewellerId) {
+        try {
+            // Validate jeweller exists
+            JewellersInfo jeweller = jewellerRepository.findById(jewellerId)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Jeweller not found with ID: " + jewellerId
+                    ));
+
+            // Get orders for the jeweller
+            List<OrderTable> orders = orderRepository.findOrderByJewellerId(jewellerId);
+
+            if (orders.isEmpty()) {
+                logger.info("No orders found for jeweller ID: {}", jewellerId);
+                return List.of();
+            }
+
+            return orders.stream().map(order -> {
+                try {
+                    GetOrderListByJewellerRes response = new GetOrderListByJewellerRes();
+                    response.setOrderId(order.getId());
+                    response.setOrderStatus(order.getOrderStatus());
+                    response.setOrderDate(order.getOrderDate() != null ?
+                            order.getOrderDate().toString() : null);
+                    response.setTokenPaid(order.isTokenPaid());
+                    response.setArtistName(order.getArtist() != null ?
+                            order.getArtist().getName() : "Unknown Artist");
+                    logger.info("Processing order for artist: {}",
+                            order.getArtist() != null ? order.getArtist().getName() : "Unknown Artist"
+                    );
+
+                    // Initialize totals
+                    BigDecimal totalAmount = BigDecimal.ZERO;
+                    BigDecimal totalTax = BigDecimal.ZERO;
+                    BigDecimal totalServiceCharges = BigDecimal.ZERO;
+                    BigDecimal totalDeliveryCharges = BigDecimal.ZERO;
+
+                    // Process payments if they exist
+                    if (order.getPaymentSet() != null && !order.getPaymentSet().isEmpty()) {
+                        PaymentsTable latestPayment = order.getPaymentSet()
+                                .get(order.getPaymentSet().size() - 1);
+
+                        response.setPaymentId(latestPayment.getId());
+                        response.setPaymentStatus(latestPayment.getPaymentStatus());
+                        response.setTokenAmount(latestPayment.getTokenAmount());
+
+                        // Sum all payment amounts
+                        for (PaymentsTable payment : order.getPaymentSet()) {
+                            totalAmount = totalAmount.add(
+                                    payment.getTotalAmount() != null ?
+                                            payment.getTotalAmount() : BigDecimal.ZERO
+                            );
+                            totalTax = totalTax.add(
+                                    payment.getTax() != null ?
+                                            payment.getTax() : BigDecimal.ZERO
+                            );
+                            totalServiceCharges = totalServiceCharges.add(
+                                    payment.getServiceCharges() != null ?
+                                            payment.getServiceCharges() : BigDecimal.ZERO
+                            );
+                            totalDeliveryCharges = totalDeliveryCharges.add(
+                                    payment.getDeliveryCharges() != null ?
+                                            payment.getDeliveryCharges() : BigDecimal.ZERO
+                            );
+                        }
+                    }
+
+                    response.setTotalAmount(totalAmount);
+                    response.setTax(totalTax);
+                    response.setServiceCharges(totalServiceCharges);
+                    response.setDeliveryCharges(totalDeliveryCharges);
+
+                    return response;
+                } catch (Exception e) {
+                    logger.error("Error processing order {}: {}",
+                            order.getId(), e.getMessage());
+                    throw new ResponseStatusException(
+                            HttpStatus.INTERNAL_SERVER_ERROR,
+                            "Error processing order: " + order.getId()
+                    );
+                }
+            }).collect(Collectors.toList());
+
+        } catch (ResponseStatusException e) {
+            logger.error("Request failed: {}", e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            logger.error("Unexpected error: {}", e.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Error retrieving orders"
+            );
+        }
+    }
+
 
 
 }

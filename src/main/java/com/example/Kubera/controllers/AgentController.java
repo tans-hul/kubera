@@ -4,6 +4,7 @@ package com.example.Kubera.controllers;
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.ProductInfo;
+import com.example.Kubera.dto.requests.CreateCallFromAgentToJewellerReq;
 import com.example.Kubera.dto.requests.GetArtistByAgentReq;
 import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
 import com.example.Kubera.repositories.AgentRepository;
@@ -57,9 +58,9 @@ public class AgentController {
     }
 
     @GetMapping("/call")
-        public ResponseEntity<?> call(){
-        AgentInfo agentInfo = agentService.getAgentById(1L);
-        JewellersInfo jewellersInfo = jewellerService.getJewellerById(1L);
+        public ResponseEntity<?> call(@RequestBody CreateCallFromAgentToJewellerReq createCallFromAgentToJewellerReq){
+        AgentInfo agentInfo = agentService.getAgentById(createCallFromAgentToJewellerReq.getAgenntId());
+        JewellersInfo jewellersInfo = jewellerService.getJewellerById(createCallFromAgentToJewellerReq.getJewellerId());
         logger.info("Found agent: {}", agentInfo.getName());
         assert jewellersInfo != null;
         assert agentInfo != null;

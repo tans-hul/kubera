@@ -1,5 +1,6 @@
 package com.example.Kubera.Entity;
 
+import com.example.Kubera.constants.enums.OrderStatus;
 import jakarta.persistence.*;
 
 import lombok.Builder;
@@ -44,7 +45,8 @@ public class OrderTable {
     private boolean isTokenPaid;
 
     @Column(name = "order_status")
-    private String orderStatus;
+    @Enumerated(EnumType.STRING)
+    private OrderStatus orderStatus;
 
     @Column(name = "order_date")
     private LocalDate orderDate;

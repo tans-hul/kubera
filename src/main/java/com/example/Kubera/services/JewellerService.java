@@ -2,6 +2,8 @@ package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
+import com.example.Kubera.constants.enums.OrderStatus;
+import com.example.Kubera.constants.enums.PaymentStatus;
 import com.example.Kubera.dto.requests.JewellerOrderDesignRequest;
 import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.dto.responses.GetOrderListByJewellerRes;
@@ -104,7 +106,7 @@ public class JewellerService {
                         payment.setTax(tax);
                         payment.setServiceCharges(serviceTax);
                         payment.setTotalAmount(totalAmount);
-                        payment.setPaymentStatus(OrderConstants.PAYMENT_PENDING); // Initially unpai// Initially token unpaid
+                        payment.setPaymentStatus(PaymentStatus.PENDING); // Initially unpai// Initially token unpaid
                         payment = paymentRepository.save(payment);
                         productPayments.add(payment);
 
@@ -116,7 +118,7 @@ public class JewellerService {
                         singleProd.setPayment(payment);
                         singleProd.setDesign(design);
                         singleProd.setPaid(false);
-                        singleProd.setOrderStatus(OrderConstants.ORDER_PLACED);
+                        singleProd.setOrderStatus(OrderStatus.ACCEPTED.name());
                         singleProd.setOrderDescription(designReq.getOrderDescription());
                         singleProd.setTokenPaid(false);
 
@@ -133,7 +135,7 @@ public class JewellerService {
 
             order.setProducts(productDetails);
             order.setPaid(getIfOrdersArePaid(productDetails));
-            order.setOrderStatus(OrderConstants.ORDER_PLACED);
+            order.setOrderStatus(OrderStatus.ACCEPTED);
             order.setTokenPaid(getIfOrdersTokenPaid(productDetails));
 
             order = orderRepository.save(order);
@@ -203,7 +205,7 @@ public class JewellerService {
                 try {
                     GetOrderListByJewellerRes response = new GetOrderListByJewellerRes();
                     response.setOrderId(order.getId());
-                    response.setOrderStatus(order.getOrderStatus());
+                    response.setOrderStatus(order.getOrderStatus().name());
                     response.setOrderDate(order.getOrderDate() != null ?
                             order.getOrderDate().toString() : null);
                     response.setTokenPaid(order.isTokenPaid());
@@ -225,7 +227,7 @@ public class JewellerService {
                                 .get(order.getPaymentSet().size() - 1);
 
                         response.setPaymentId(latestPayment.getId());
-                        response.setPaymentStatus(latestPayment.getPaymentStatus());
+                        response.setPaymentStatus(latestPayment.getPaymentStatus().name());
                         response.setTokenAmount(latestPayment.getTokenAmount());
 
                         // Sum all payment amounts

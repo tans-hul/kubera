@@ -1,5 +1,6 @@
 package com.example.Kubera.Entity;
 
+import com.example.Kubera.constants.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -28,5 +29,6 @@ public class PaymentsTable {
     private BigDecimal deliveryCharges;
 
     @Column(name = "payment_status")
-    private String paymentStatus;
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
 }

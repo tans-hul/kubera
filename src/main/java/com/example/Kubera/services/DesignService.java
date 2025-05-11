@@ -4,6 +4,8 @@ import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.custumExceptions.ResourceNotFoundException;
 import com.example.Kubera.dto.requests.DesignUploadReq;
+import com.example.Kubera.dto.responses.DesignApiResponse;
+import com.example.Kubera.dto.responses.DesignListApiResponse;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.DesignRepository;
 import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
@@ -22,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class DesignService {
@@ -39,12 +42,30 @@ public class DesignService {
     public ResponseEntity<?> getList() {
         try {
             List<DesignInfo> designList = designRepository.findAll();
-
             if (designList.isEmpty()) {
-                throw new InvalidConfigurationPropertyValueException("No designs found",designList,"");
+                throw new InvalidConfigurationPropertyValueException("No designs found", designList, "");
             }
 
-            return new ResponseEntity<>(designList, HttpStatus.OK);
+            // Map DesignInfo to DesignListApiResponse
+            List<DesignListApiResponse> designListApiResponse = designList.stream()
+                    .map(design -> {
+                        DesignListApiResponse response = new DesignListApiResponse();
+                        response.setId(design.getId());
+                        response.setDesignName(design.getDesignName());
+                        response.setImagesPaths(design.getImagePaths());
+                        response.setDesignCategory(design.getDesignCategory());
+                        response.setPrice(design.getPrice());
+
+                        // Get designer name from artist if available
+                        if (design.getArtist() != null) {
+                            response.setDesignerName(design.getArtist().getName()); // Assuming ArtistInfo has getName() method
+                        }
+
+                        return response;
+                    })
+                    .collect(Collectors.toList());
+
+            return new ResponseEntity<>(designListApiResponse, HttpStatus.OK);
 
         } catch (Exception e) {
             return new ResponseEntity<>(e.getMessage(),HttpStatus.NOT_FOUND);
@@ -63,6 +84,40 @@ public class DesignService {
         }
 
     }
+    public DesignApiResponse getDesignById(Long designId) {
+        try {
+            Optional<DesignInfo> designInfoOpt = designRepository.findById(designId);
+            DesignInfo designInfo = designInfoOpt.orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
+
+            // Convert DesignInfo to DesignApiResponse
+            DesignApiResponse response = new DesignApiResponse();
+            response.setId(designInfo.getId());
+            response.setDesignName(designInfo.getDesignName());
+            response.setDesignStory(designInfo.getDesignStory());
+            response.setDesignDescription(designInfo.getDesignDescription());
+            response.setDesignCategory(designInfo.getDesignCategory());
+            response.setPrice(designInfo.getPrice());
+            response.setWeight(designInfo.getWeight());
+            response.setCarats(designInfo.getCarats());
+            response.setImagePaths(designInfo.getImagePaths());
+
+            // Set designer name if artist is available
+            if (designInfo.getArtist() != null) {
+                response.setDesignerName(designInfo.getArtist().getName()); // Assuming ArtistInfo has getName() method
+            }
+
+            // Note: makingCharges field is not present in the DesignInfo entity
+            // You'll need to set it from somewhere else or calculate it
+
+            return response;
+
+        } catch (ResourceNotFoundException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Error while fetching design with id: " + designId, e);
+        }
+    }
+
 
 
 
@@ -74,6 +129,7 @@ public class DesignService {
         designInfo.setPrice(designUploadReq.getPrice());
         designInfo.setWeight(designUploadReq.getWeight());
         designInfo.setCarats(designUploadReq.getCarats());
+        designInfo.setDesignCategory(designInfo.getDesignCategory());
         //set it in te
 
 
@@ -154,13 +210,18 @@ public class DesignService {
     }
     public ResponseEntity<?> getDesignWithImages(Long designId){
         try {
-            DesignInfo design = designRepository.findById(designId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
+            // Get design information in the desired response format
+            DesignApiResponse design = getDesignById(designId);
+            // Return successful response with design data
             return ResponseEntity.ok(design);
 
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Resource Not found : " +e.getMessage());
+                    .body("Resource not found: " + e.getMessage());
+        } catch (Exception e) {
+            // Handle any other exceptions
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error retrieving design: " + e.getMessage());
         }
     }
 

@@ -22,6 +22,9 @@ public class DesignInfo {
     @Column(name = "design_story", columnDefinition = "TEXT")
     private String designStory;
 
+    @Column(name = "design_category", columnDefinition = "TEXT")
+    private String designCategory;
+
     @Column(name = "design_description", columnDefinition = "TEXT")
     private String designDescription;
 

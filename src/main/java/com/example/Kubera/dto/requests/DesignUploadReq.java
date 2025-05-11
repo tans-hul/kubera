@@ -12,6 +12,7 @@ public class DesignUploadReq {
     private String designName;
     private String designStory;
     private String designDescription;
+    private String designCategory;
     private Long artistId; // Can be null if not present
     private BigDecimal price;
     private float weight;

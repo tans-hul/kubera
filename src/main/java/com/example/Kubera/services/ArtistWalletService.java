@@ -21,29 +21,29 @@ public class ArtistWalletService {
 
 
 
-    public ResponseEntity<?> addMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
+    public ArtistWallet addMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
         ArtistWallet artistWallet = artistWalletRepository.getReferenceById(walletAddOrDedMoneyReq.getWalletId());
         if(artistWallet.getArtist() == artistRepository.getReferenceById(walletAddOrDedMoneyReq.getArtistId())){
             BigDecimal amm = walletAddOrDedMoneyReq.getAmmount();
             artistWallet.setBalance( artistWallet.getBalance().add(amm));
             artistWalletRepository.save(artistWallet);
-            return new ResponseEntity<>("Money added Succesfully",HttpStatusCode.valueOf(200));
+            return artistWallet;
         }
         else{
-            return new ResponseEntity<>("Wallet doesn't Belong to Artist ", HttpStatusCode.valueOf(310));
+            return null;
         }
 
     }
-    public ResponseEntity<?> DeductMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
+    public ArtistWallet DeductMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
         ArtistWallet artistWallet = artistWalletRepository.getReferenceById(walletAddOrDedMoneyReq.getWalletId());
         if(artistWallet.getArtist() == artistRepository.getReferenceById(walletAddOrDedMoneyReq.getArtistId())){
             BigDecimal amm = walletAddOrDedMoneyReq.getAmmount();
             artistWallet.setBalance( artistWallet.getBalance().subtract(amm));
             artistWalletRepository.save(artistWallet);
-            return new ResponseEntity<>("Money Deducted Succesfully",HttpStatusCode.valueOf(200));
+            return artistWallet;
         }
         else{
-            return new ResponseEntity<>("Wallet doesn't Belong to Artist ", HttpStatusCode.valueOf(310));
+            return null;
         }
 
     }

@@ -12,6 +12,7 @@ import com.example.Kubera.dto.requests.LoginRequest;
 import com.example.Kubera.dto.responses.ApiResponse;
 import com.example.Kubera.dto.responses.AuthResponse;
 import com.example.Kubera.dto.responses.LoginResponse;
+import com.example.Kubera.dto.responses.ProfileResponse;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.ArtistWalletRepository;
@@ -21,9 +22,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -50,6 +53,9 @@ public class AuthService {
     @Autowired
     private ArtistWalletRepository artistWalletRepository;
 
+    @Autowired
+    private JewellerService jewellerService;
+
     public ResponseEntity<?> registerAgent(AgentSignupRequest request) {
         if (agentRepository.existsByUsername(request.getUsername())) {
             return ResponseEntity.badRequest().body("Username already exists");
@@ -67,7 +73,7 @@ public class AuthService {
         String token = jwtUtil.generateToken(agent.getUsername());
         return ResponseEntity.ok(new AuthResponse(token));
     }
-
+    @Transactional
     public ResponseEntity<?> registerJeweller(JewellerSignupRequest request) {
         // Get current agent from security context
         String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -86,9 +92,11 @@ public class AuthService {
         jeweller.setAgent(agent);
 
         jewellerRepository.save(jeweller);
+        jewellerService.assignWalletToJeweller(jeweller);
         return ResponseEntity.ok("Jeweller registered successfully");
     }
 
+    @Transactional
     public ResponseEntity<?> registerArtist(ArtistSignupRequest request){
         String agentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
         AgentInfo agent = agentRepository.findByUsername(agentUsername)
@@ -196,6 +204,73 @@ public class AuthService {
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(new ApiResponse(false, "Invalid username or password"));
+    }
+    public ResponseEntity<?> getProfile(Authentication authentication) {
+        String username = authentication.getName();
+        logger.info("Fetching profile for user: {}", username);
+
+        // Check each repository for the user
+        Optional<AgentInfo> agent = agentRepository.findByUsername(username);
+        if (agent.isPresent()) {
+            return buildProfileResponse(agent.get(), "ROLE_AGENT");
+        }
+
+        Optional<JewellersInfo> jeweller = jewellerRepository.findByUsername(username);
+        if (jeweller.isPresent()) {
+            return buildProfileResponse(jeweller.get(), "ROLE_JEWELLER");
+        }
+
+        Optional<ArtistInfo> artist = artistRepository.findByUsername(username);
+        if (artist.isPresent()) {
+            return buildProfileResponse(artist.get(), "ROLE_ARTIST");
+        }
+
+        logger.error("Profile not found for username: {}", username);
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse(false, "Profile not found"));
+    }
+
+    private ResponseEntity<?> buildProfileResponse(Object user, String role) {
+        ProfileResponse profile;
+
+        if (user instanceof AgentInfo agent) {
+            profile = ProfileResponse.builder()
+                    .id(agent.getId())
+                    .username(agent.getUsername())
+                    .name(agent.getName())
+                    .email(agent.getEmail())
+                    .phoneNumber(agent.getPhoneNumber())
+                    .address(agent.getAddress())
+                    .role(role)
+                    .build();
+        } else if (user instanceof JewellersInfo jeweller) {
+            profile = ProfileResponse.builder()
+                    .id(jeweller.getId())
+                    .username(jeweller.getUsername())
+                    .name(jeweller.getName())
+                    .email(jeweller.getEmail())
+                    .phoneNumber(jeweller.getPhoneNumber())
+                    .address(jeweller.getAddress())
+                    .role(role)
+                    .build();
+        } else if (user instanceof ArtistInfo artist) {
+            profile = ProfileResponse.builder()
+                    .id(artist.getId())
+                    .username(artist.getUsername())
+                    .name(artist.getName())
+                    .email(artist.getEmail())
+                    .phoneNumber(artist.getPhoneNumber())
+                    .address(artist.getAddress())
+                    .role(role)
+                    .build();
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ApiResponse(false, "Invalid user type"));
+        }
+
+        return ResponseEntity.ok(profile);
     }
 
 }

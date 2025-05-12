@@ -3,6 +3,6 @@ package com.example.Kubera.dto.requests;
 import lombok.Data;
 
 @Data
-public class GetJewellerOrdersReq {
+public class GetJewellerOrderOrWalletReq {
     private Long jewellerId;
 }

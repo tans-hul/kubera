@@ -1,7 +1,8 @@
 package com.example.Kubera.controllers;
 
+import com.example.Kubera.Entity.JewellerWallet;
 import com.example.Kubera.Entity.JewellersInfo;
-import com.example.Kubera.dto.requests.GetJewellerOrdersReq;
+import com.example.Kubera.dto.requests.GetJewellerOrderOrWalletReq;
 import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.dto.responses.GetOrderListByJewellerRes;
 import com.example.Kubera.services.JewellerService;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/jeweller")
@@ -34,7 +36,7 @@ public class JewellerController {
 
     @PostMapping("/get-orders")
     @PreAuthorize("hasRole('JEWELLER') or hasRole('AGENT')")
-    public ResponseEntity<?> getOrders(@RequestBody(required = false) GetJewellerOrdersReq request) {
+    public ResponseEntity<?> getOrders(@RequestBody(required = false) GetJewellerOrderOrWalletReq request) {
         try {
             Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
             String loggedInUsername = principal instanceof UserDetails ?
@@ -72,6 +74,65 @@ public class JewellerController {
             return ResponseEntity
                     .status(HttpStatus.OK)
                     .body(orders);
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity
+                    .status(e.getStatusCode())
+                    .body(e.getReason());
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("An unexpected error occurred");
+        }
+    }
+
+    @PostMapping("/wallet-balance")
+    @PreAuthorize("hasRole('JEWELLER') or hasRole('AGENT')")
+    public ResponseEntity<?> getWalletBalance(@RequestBody(required = true) GetJewellerOrderOrWalletReq request) {
+        try {
+            // Get current user details
+            Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            String loggedInUsername = principal instanceof UserDetails ?
+                    ((UserDetails) principal).getUsername() :
+                    principal.toString();
+
+            // Check if user is an agent
+            boolean isAgent = SecurityContextHolder.getContext().getAuthentication()
+                    .getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_AGENT"));
+
+            // Validate request
+            if (request.getJewellerId() == null) {
+                return ResponseEntity
+                        .status(HttpStatus.BAD_REQUEST)
+                        .body("Jeweller ID is required");
+            }
+
+            // If user is a jeweller, verify they're requesting their own wallet
+            if (!isAgent) {
+                JewellersInfo jeweller = jewellerService.findByUsername(loggedInUsername);
+                if (!jeweller.getId().equals(request.getJewellerId())) {
+                    return ResponseEntity
+                            .status(HttpStatus.FORBIDDEN)
+                            .body("You can only view your own wallet balance");
+                }
+            }
+
+            // Get wallet balance
+            JewellersInfo jeweller = jewellerService.getJewellerById(request.getJewellerId());
+            JewellerWallet wallet = jeweller.getWallet();
+
+            if (wallet == null) {
+                return ResponseEntity
+                        .status(HttpStatus.NOT_FOUND)
+                        .body("Wallet not found for jeweller");
+            }
+
+            return ResponseEntity.ok()
+                    .body(Map.of(
+                            "jewellerId", jeweller.getId(),
+                            "balance", wallet.getBalance()
+                    ));
 
         } catch (ResponseStatusException e) {
             return ResponseEntity

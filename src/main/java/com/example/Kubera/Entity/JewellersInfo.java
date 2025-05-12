@@ -32,5 +32,7 @@ public class JewellersInfo {
     @ManyToOne
     @JoinColumn(name = "agent_id")
     private AgentInfo agent;
+    @OneToOne(mappedBy = "jeweller", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private JewellerWallet wallet;
 
 }

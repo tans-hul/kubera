@@ -51,6 +51,8 @@ public class JewellerService {
     @Autowired
     private ProductInfoRepository productInfoRepository;
 
+    @Autowired
+    private JewellerWalletService walletService;
 
 
     public JewellersInfo findByUsername(String username) {
@@ -276,6 +278,23 @@ public class JewellerService {
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     "Error retrieving orders"
             );
+        }
+    }
+    @Transactional
+    public void assignWalletToJeweller(JewellersInfo jeweller) {
+        logger.info("Assigning wallet to jeweller: {}", jeweller.getId());
+        try {
+            JewellerWallet wallet = walletService.createWallet(jeweller.getId());
+            logger.info("Successfully created wallet {} for jeweller {}",
+                    wallet.getId(), jeweller.getId());
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode() == HttpStatus.CONFLICT) {
+                logger.warn("Wallet already exists for jeweller: {}", jeweller.getId());
+                return;
+            }
+            logger.error("Failed to create wallet for jeweller {}: {}",
+                    jeweller.getId(), e.getMessage());
+            throw e;
         }
     }
 

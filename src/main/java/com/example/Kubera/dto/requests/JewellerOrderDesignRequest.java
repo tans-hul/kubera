@@ -3,6 +3,7 @@ package com.example.Kubera.dto.requests;
 import lombok.Data;
 
 import java.math.BigDecimal;
+//THis is made for single design order we have to make or check if pacing multiple order is there
 
 @Data
 public class JewellerOrderDesignRequest {

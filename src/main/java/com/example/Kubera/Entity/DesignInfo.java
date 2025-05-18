@@ -45,4 +45,7 @@ public class DesignInfo {
 
     @Column(name = "carats")
     private float carats;
+
+    @Column(name = "is_custom", columnDefinition = "boolean default false")
+    private boolean isCustom = false;
 }

@@ -88,7 +88,7 @@ public class DesignController {
             }
 
             // Call the service to handle the design upload
-            DesignInfo savedDesign = designService.uploadDesign(designUploadReq);
+            DesignInfo savedDesign = designService.uploadDesign(designUploadReq,false);
 
             // Return success response with the saved design ID
             return ResponseEntity.status(HttpStatus.CREATED)

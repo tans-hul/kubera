@@ -1,11 +1,12 @@
 package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.*;
-import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
-import com.example.Kubera.repositories.AgentRepository;
-import com.example.Kubera.repositories.ArtistRepository;
-import com.example.Kubera.repositories.OrderRepository;
-import com.example.Kubera.repositories.ProductInfoRepository;
+import com.example.Kubera.constants.OrderConstants;
+import com.example.Kubera.constants.enums.OrderStatus;
+import com.example.Kubera.constants.enums.PaymentStatus;
+import com.example.Kubera.dto.requests.*;
+import com.example.Kubera.repositories.*;
+import org.checkerframework.checker.units.qual.A;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,8 +16,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class AgentService {
@@ -38,7 +43,11 @@ public class AgentService {
     @Autowired
     private ProductInfoRepository productInfoRepository;
 
+    @Autowired
+    private DesignService designService;
 
+    @Autowired
+    private PaymentRepository paymentRepository;
 
     public ResponseEntity<?> getOrderByAgentId(Long agentId){
 
@@ -79,6 +88,14 @@ public class AgentService {
         }
     }
 
+    public AgentInfo findByUsername(String username) {
+        return agentRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Agent not found with username: " + username
+                ));
+    }
+
     public ProductInfo getUpdatedProductInfoFromUpdateProdReq(UpdateProductInfoRequest updateProductInfoRequest){
         ProductInfo productInfo = productInfoRepository.findById(updateProductInfoRequest.getProductId()).orElseThrow(
                 () -> new RuntimeException("Product with ID " + updateProductInfoRequest.getProductId() + " does not exist.")
@@ -104,6 +121,79 @@ public class AgentService {
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"))
                 .getAgent();
+    }
+
+    public ResponseEntity<?> createOrderByAgentJeweller(Long agentId, AgentJewellerOrderReq orderRequest) {
+        try {
+            // Validate agent, jeweller and artist
+            AgentInfo agent = agentRepository.findById(agentId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"));
+
+            JewellersInfo jeweller = jewellerService.getJewellerById(orderRequest.getJewellerId());
+            ArtistInfo artist = artistRepository.findById(orderRequest.getArtistId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist not found"));
+
+            // Create and save the order
+            OrderTable order = new OrderTable();
+            order.setJeweller(jeweller);
+            order.setArtist(artist);
+            order.setOrderDate(LocalDate.now());
+            order.setOrderStatus(OrderStatus.PENDING);
+            order.setPaid(false);
+            order.setTokenPaid(false);
+            order.setIsFulfilled(OrderConstants.ORDER_PLACED);
+
+            // Process each design request
+            List<ProductInfo> productDetails = new ArrayList<>();
+            BigDecimal totalOrderAmount = BigDecimal.ZERO;
+
+            for (DesignUploadReqForCustomOrder designReq : orderRequest.getDesignUploadReqForCustomOrder()) {
+                // Upload custom design
+                DesignInfo design = designService.uploadDesign(designReq.getDesignUploadReq(), true);
+
+                // Calculate amounts
+                BigDecimal designTotal = design.getPrice().multiply(BigDecimal.valueOf(designReq.getQuantity()));
+                BigDecimal tax = designTotal.multiply(BigDecimal.valueOf(0.03));
+                BigDecimal serviceCharges = designTotal.multiply(BigDecimal.valueOf(0.01));
+                BigDecimal totalAmount = designTotal.add(tax).add(serviceCharges);
+                totalOrderAmount = totalOrderAmount.add(totalAmount);
+
+                // Create payment
+                PaymentsTable payment = new PaymentsTable();
+                payment.setTotalAmount(totalAmount);
+                payment.setTax(tax);
+                payment.setServiceCharges(serviceCharges);
+                payment.setPaymentStatus(PaymentStatus.PENDING);
+                payment = paymentRepository.save(payment);
+
+                // Create product info
+                ProductInfo product = new ProductInfo();
+                product.setDesign(design);
+                product.setPayment(payment);
+                product.setOrder(order);
+                product.setJewellerGold(designReq.isJewellerGold());
+                product.setContractDesign(designReq.isNewContract());
+                product.setExistingDesign(designReq.isExisting());
+                product.setOrderDescription(designReq.getOrderDescription());
+                product.setOrderStatus(OrderStatus.PENDING.name());
+                product.setPaid(false);
+                product.setTokenPaid(false);
+                product.setFulfilledSingle(false);
+
+                productDetails.add(product);
+            }
+
+            order.setProducts(productDetails);
+            order = orderRepository.save(order);
+
+            return new ResponseEntity<>(order, HttpStatus.CREATED);
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error creating order: " + e.getMessage());
+        }
     }
 
 }

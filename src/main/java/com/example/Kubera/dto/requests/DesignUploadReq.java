@@ -18,4 +18,5 @@ public class DesignUploadReq {
     private float weight;
     private float carats;
     private List<MultipartFile> images = new ArrayList<>();
+    private boolean isCustom;
 }

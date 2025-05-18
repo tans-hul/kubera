@@ -41,10 +41,9 @@ public class DesignService {
 
     public ResponseEntity<?> getList() {
         try {
-            List<DesignInfo> designList = designRepository.findAll();
-            if (designList.isEmpty()) {
-                throw new InvalidConfigurationPropertyValueException("No designs found", designList, "");
-            }
+            List<DesignInfo> designList = designRepository.findAllNonCustomDesigns();
+            // Check if design is custom
+
 
             // Map DesignInfo to DesignListApiResponse
             List<DesignListApiResponse> designListApiResponse = designList.stream()
@@ -121,7 +120,7 @@ public class DesignService {
 
 
 
-    public DesignInfo uploadDesign(DesignUploadReq designUploadReq){ DesignInfo designInfo = new DesignInfo();
+    public DesignInfo uploadDesign(DesignUploadReq designUploadReq,boolean isCustom){ DesignInfo designInfo = new DesignInfo();
 
         designInfo.setDesignName(designUploadReq.getDesignName());
         designInfo.setDesignStory(designUploadReq.getDesignStory());
@@ -130,6 +129,7 @@ public class DesignService {
         designInfo.setWeight(designUploadReq.getWeight());
         designInfo.setCarats(designUploadReq.getCarats());
         designInfo.setDesignCategory(designInfo.getDesignCategory());
+        designInfo.setCustom(isCustom);
         //set it in te
 
 

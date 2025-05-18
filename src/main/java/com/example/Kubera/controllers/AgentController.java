@@ -4,6 +4,7 @@ package com.example.Kubera.controllers;
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.ProductInfo;
+import com.example.Kubera.dto.requests.AgentJewellerOrderReq;
 import com.example.Kubera.dto.requests.CreateCallFromAgentToJewellerReq;
 import com.example.Kubera.dto.requests.GetArtistByAgentReq;
 import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
@@ -19,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -66,5 +69,16 @@ public class AgentController {
         assert agentInfo != null;
         twilioService.callFromAgentToJeweler(agentInfo.getUsername(), jewellersInfo.getUsername());
         return ResponseEntity.ok("Call placed successfully");
+    }
+    @PostMapping("/create-order")
+    @PreAuthorize("hasRole('AGENT')")
+    public ResponseEntity<?> createOrderByAgentJeweller(
+            @RequestBody AgentJewellerOrderReq orderRequest) {
+
+        // Get current authenticated agent
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        AgentInfo currentAgent = agentService.findByUsername(username);
+        return agentService.createOrderByAgentJeweller(currentAgent.getId(), orderRequest);
     }
 }

@@ -42,23 +42,15 @@ public class DesignController {
 
     @PostMapping("/{designId}/images")
     public ResponseEntity<?> uploadImages(
-            @PathVariable Long designId,
+            @PathVariable String designId,
             @RequestParam("images") List<MultipartFile> images) {
 
         return designService.uplpoadImages(designId,images);
     }
 
-    @GetMapping("/{designId}/images/{fileName}")
-    public ResponseEntity<?> getImage(
-            @PathVariable Long designId,
-            @PathVariable String fileName) {
-
-        return designService.getImage(designId,fileName);
-
-    }
 
     @GetMapping("/{designId}")
-    public ResponseEntity<?> getDesignWithImages(@PathVariable Long designId) {
+    public ResponseEntity<?> getDesignWithImages(@PathVariable String designId) {
         return designService.getDesignWithImages(designId);
     }
 
@@ -84,7 +76,7 @@ public class DesignController {
 
                 // Assuming you have a service to get artist by username
                 ArtistInfo artist = artistService.findByUsername(username);
-                designUploadReq.setArtistId(artist.getId());
+                designUploadReq.setArtistId(artist.getId().toString());
             }
 
             // Call the service to handle the design upload

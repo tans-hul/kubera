@@ -6,8 +6,8 @@ import java.util.List;
 
 @Data
 public class AgentJewellerOrderReq {
-    private Long jewellerId;
-    private Long artistId;
+    private String jewellerId;
+    private String artistId;
     private List<DesignUploadReqForCustomOrder> DesignUploadReqForCustomOrder;
 
 }

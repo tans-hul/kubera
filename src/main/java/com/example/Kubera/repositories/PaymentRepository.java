@@ -10,9 +10,10 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Repository
-public interface PaymentRepository extends JpaRepository<PaymentsTable, Long> {
+public interface PaymentRepository extends JpaRepository<PaymentsTable, UUID> {
 //    List<PaymentsTable> findByOrderJeweller(JewellersInfo jeweller);
 //    List<PaymentsTable> findByOrderArtist(ArtistInfo artist);
 

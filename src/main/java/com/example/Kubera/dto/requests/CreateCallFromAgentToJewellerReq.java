@@ -5,9 +5,9 @@ import lombok.Data;
 @Data
 public class CreateCallFromAgentToJewellerReq {
 
-    private long agenntId;
+    private String agenntId;
 
-    private long jewellerId;
+    private String jewellerId;
 
 
 }

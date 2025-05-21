@@ -4,5 +4,5 @@ import lombok.Data;
 
 @Data
 public class GetArtistByAgentReq {
-    private Long artist_id;
+    private String artist_id;
 }

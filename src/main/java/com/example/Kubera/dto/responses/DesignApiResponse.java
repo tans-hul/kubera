@@ -10,7 +10,7 @@ import java.util.List;
 @Getter
 @Setter
 public class DesignApiResponse {
-    private Long id;
+    private String id;
     private String designName;
     private String designStory;
     private String designDescription;

@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 @Builder
 public class ProfileResponse {
-    private Long id;
+    private String id;
     private String username;
     private String name;
     private String email;

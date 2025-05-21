@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 
 @Service
@@ -172,7 +173,7 @@ public class TwilioService {
 
         try {
             // Fetch jeweler information
-            JewellersInfo jewellersInfo = jewellerRepository.findById(jewelerId)
+            JewellersInfo jewellersInfo = jewellerRepository.findById(UUID.fromString(jewelerId.toString()))
                     .orElseThrow(() -> {
                         logger.error("Jeweler with ID {} not found", jewelerId);
                         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweler not found");

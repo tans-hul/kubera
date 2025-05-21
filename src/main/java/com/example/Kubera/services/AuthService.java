@@ -236,7 +236,7 @@ public class AuthService {
 
         if (user instanceof AgentInfo agent) {
             profile = ProfileResponse.builder()
-                    .id(agent.getId())
+                    .id(agent.getId().toString())
                     .username(agent.getUsername())
                     .name(agent.getName())
                     .email(agent.getEmail())
@@ -246,7 +246,7 @@ public class AuthService {
                     .build();
         } else if (user instanceof JewellersInfo jeweller) {
             profile = ProfileResponse.builder()
-                    .id(jeweller.getId())
+                    .id(jeweller.getId().toString())
                     .username(jeweller.getUsername())
                     .name(jeweller.getName())
                     .email(jeweller.getEmail())
@@ -256,7 +256,7 @@ public class AuthService {
                     .build();
         } else if (user instanceof ArtistInfo artist) {
             profile = ProfileResponse.builder()
-                    .id(artist.getId())
+                    .id(artist.getId().toString())
                     .username(artist.getUsername())
                     .name(artist.getName())
                     .email(artist.getEmail())

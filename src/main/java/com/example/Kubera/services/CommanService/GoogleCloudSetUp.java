@@ -38,7 +38,7 @@ public class GoogleCloudSetUp {
     /// uplaod Images get params as multipart file and folder path and at last file name
     /// file path would be something liek artist_id/design_id/
 
-    public String uploadImage(MultipartFile file, long artistId, long designId, String filename) throws IOException {
+    public String uploadImage(MultipartFile file, String artistId, String designId, String filename) throws IOException {
 
         try {
             // Check if file is empty
@@ -55,7 +55,7 @@ public class GoogleCloudSetUp {
             }
 
             // Check artist and design IDs
-            if (artistId <= 0 || designId <= 0) {
+            if (artistId.isEmpty() || designId.isEmpty()) {
                 logger.error("Failed to upload image: Invalid artistId ({}) or designId ({})", artistId, designId);
                 throw new IllegalArgumentException("Invalid artist or design ID");
             }
@@ -98,7 +98,7 @@ public class GoogleCloudSetUp {
         }
     }
 
-    public String folderPathGen(long artistId , long designId , String filename){
+    public String folderPathGen(String artistId , String designId , String filename){
 
         LocalDateTime now = LocalDateTime.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");

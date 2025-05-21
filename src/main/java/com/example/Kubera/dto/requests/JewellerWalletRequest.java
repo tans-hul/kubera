@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 @Data
 public class JewellerWalletRequest {
-    private Long jewellerId;
-    private Long walletId;
+    private String jewellerId;
+    private String walletId;
     private BigDecimal amount;
 }

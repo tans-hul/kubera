@@ -8,14 +8,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Repository
-public interface OrderRepository extends JpaRepository<OrderTable, Long> {
+public interface OrderRepository extends JpaRepository<OrderTable, UUID> {
     @Query("SELECT o FROM OrderTable o WHERE o.artist.id = :artistId")
-    List<OrderTable> findOrdersByArtistId(@Param("artist_id") Long artist_id);
+    List<OrderTable> findOrdersByArtistId(@Param("artist_id") UUID artist_id);
 
     @Query("SELECT o FROM OrderTable o WHERE o.jeweller.id = :jeweller_id")
-    List<OrderTable> findOrderByJewellerId(@Param("jeweller_id") Long jeweller_id);
+    List<OrderTable> findOrderByJewellerId(@Param("jeweller_id") UUID jeweller_id);
 
 
 //    List<OrderTable> findByJeweller(JewellersInfo jeweller);

@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class UpdateProductInfoRequest {
-    private long productId;
+    private String productId;
     private String orderDescription;
     private int quantity;
     private boolean isExistingDesign;

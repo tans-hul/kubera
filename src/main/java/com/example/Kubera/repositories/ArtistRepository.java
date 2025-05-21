@@ -10,9 +10,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
-public interface ArtistRepository extends JpaRepository<ArtistInfo, Long> {
+public interface ArtistRepository extends JpaRepository<ArtistInfo, UUID> {
     Optional<ArtistInfo> findByUsername(String username);
     Optional<ArtistInfo> findByEmail(String email);
     boolean existsByUsername(String username);
@@ -20,5 +21,5 @@ public interface ArtistRepository extends JpaRepository<ArtistInfo, Long> {
     List<ArtistInfo> findByAgent(AgentInfo agent);
     List<ArtistInfo> findByNameContainingIgnoreCase(String name);
     @Query("Select a from ArtistInfo a where a.agent.id = :agentId")
-    List<ArtistInfo> findByAgentInfo(@Param("agentId") Long agentId);
+    List<ArtistInfo> findByAgentInfo(@Param("agentId") UUID agentId);
 }

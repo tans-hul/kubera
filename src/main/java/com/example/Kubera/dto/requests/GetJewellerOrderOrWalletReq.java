@@ -4,5 +4,5 @@ import lombok.Data;
 
 @Data
 public class GetJewellerOrderOrWalletReq {
-    private Long jewellerId;
+    private String jewellerId;
 }

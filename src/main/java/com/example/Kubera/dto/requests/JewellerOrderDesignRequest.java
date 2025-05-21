@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 @Data
 public class JewellerOrderDesignRequest {
-    private Long designId;
+    private String designId;
     private boolean isNewContract;
     private BigDecimal minValue;
     private BigDecimal maxValue;

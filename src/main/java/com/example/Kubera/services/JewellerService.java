@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -75,14 +76,14 @@ public class JewellerService {
             } else {
                 loggedInUsername = principal.toString();
             }
-            JewellersInfo jeweller = jewellerRepository.findById(jor.getJwellerid())
+            JewellersInfo jeweller = jewellerRepository.findById(UUID.fromString(jor.getJwellerid()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweller not found"));
 
             if (!loggedInUsername.equals(jeweller.getUsername()) ) { ///  check if Loggedn in user is Jeweller or not TODO add auth if the user is
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not authorized to place this order");
             }
 
-            ArtistInfo artist = artistRepository.findById(jor.getArtistId())
+            ArtistInfo artist = artistRepository.findById(UUID.fromString(jor.getArtistId()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist not found"));
             //create a for loop for the set of product Id I am getting
             List<JewellerOrderDesignRequest> desigReqs = jor.getDesignIds();
@@ -91,7 +92,7 @@ public class JewellerService {
             OrderTable order = new OrderTable();
 
             desigReqs.forEach((designReq) -> {
-                        DesignInfo design = designRepository.findById(designReq.getDesignId())
+                        DesignInfo design = designRepository.findById(UUID.fromString(designReq.getDesignId()))
                                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Design not found"));
                         BigDecimal designTotal = design.getPrice().multiply(BigDecimal.valueOf(designReq.getQuantity()));
                         BigDecimal subtotal = BigDecimal.ZERO;
@@ -181,22 +182,22 @@ public class JewellerService {
         return true;
     }
 
-    public JewellersInfo getJewellerById(Long jewellerId) {
-        return jewellerRepository.findById(jewellerId)
+    public JewellersInfo getJewellerById(String jewellerId) {
+        return jewellerRepository.findById(UUID.fromString(jewellerId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweller not found"));
     }
 
-    public List<GetOrderListByJewellerRes> getAllOrders(Long jewellerId) {
+    public List<GetOrderListByJewellerRes> getAllOrders(String jewellerId) {
         try {
             // Validate jeweller exists
-            JewellersInfo jeweller = jewellerRepository.findById(jewellerId)
+            JewellersInfo jeweller = jewellerRepository.findById(UUID.fromString(jewellerId))
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND,
                             "Jeweller not found with ID: " + jewellerId
                     ));
 
             // Get orders for the jeweller
-            List<OrderTable> orders = orderRepository.findOrderByJewellerId(jewellerId);
+            List<OrderTable> orders = orderRepository.findOrderByJewellerId(UUID.fromString(jewellerId));
 
             if (orders.isEmpty()) {
                 logger.info("No orders found for jeweller ID: {}", jewellerId);
@@ -206,7 +207,7 @@ public class JewellerService {
             return orders.stream().map(order -> {
                 try {
                     GetOrderListByJewellerRes response = new GetOrderListByJewellerRes();
-                    response.setOrderId(order.getId());
+                    response.setOrderId(order.getId().toString());
                     response.setOrderStatus(order.getOrderStatus().name());
                     response.setOrderDate(order.getOrderDate() != null ?
                             order.getOrderDate().toString() : null);
@@ -228,7 +229,7 @@ public class JewellerService {
                         PaymentsTable latestPayment = order.getPaymentSet()
                                 .get(order.getPaymentSet().size() - 1);
 
-                        response.setPaymentId(latestPayment.getId());
+                        response.setPaymentId(latestPayment.getId().toString());
                         response.setPaymentStatus(latestPayment.getPaymentStatus().name());
                         response.setTokenAmount(latestPayment.getTokenAmount());
 
@@ -284,7 +285,7 @@ public class JewellerService {
     public void assignWalletToJeweller(JewellersInfo jeweller) {
         logger.info("Assigning wallet to jeweller: {}", jeweller.getId());
         try {
-            JewellerWallet wallet = walletService.createWallet(jeweller.getId());
+            JewellerWallet wallet = walletService.createWallet(jeweller.getId().toString());
             logger.info("Successfully created wallet {} for jeweller {}",
                     wallet.getId(), jeweller.getId());
         } catch (ResponseStatusException e) {

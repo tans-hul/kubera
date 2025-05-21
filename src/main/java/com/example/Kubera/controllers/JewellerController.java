@@ -48,7 +48,7 @@ public class JewellerController {
             boolean isAgent = authorities.stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_AGENT"));
 
-            Long jewellerId;
+            String jewellerId;
 
             if (isAgent) {
                 if (request == null || request.getJewellerId() == null) {
@@ -60,7 +60,7 @@ public class JewellerController {
             } else {
                 // For jeweller, get ID from their token/username
                 JewellersInfo jeweller = jewellerService.findByUsername(loggedInUsername);
-                jewellerId = jeweller.getId();
+                jewellerId = jeweller.getId().toString();
             }
 
             List<GetOrderListByJewellerRes> orders = jewellerService.getAllOrders(jewellerId);

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ArtistService {
@@ -31,7 +32,7 @@ public class ArtistService {
 
 
     public ProductInfo getUpdatedProductInfoFromUpdateProdReq(UpdateProductByArtistReq updateProductByArtistReq){
-        ProductInfo productInfo = productInfoRepository.findById(updateProductByArtistReq.getProductId()).orElseThrow(
+        ProductInfo productInfo = productInfoRepository.findById(UUID.fromString(updateProductByArtistReq.getProductId())).orElseThrow(
                 () -> new RuntimeException("Product with ID " + updateProductByArtistReq.getProductId() + " does not exist.")
         );
         if(updateProductByArtistReq.getOrderStatus() != null)productInfo.setOrderStatus(updateProductByArtistReq.getOrderStatus());

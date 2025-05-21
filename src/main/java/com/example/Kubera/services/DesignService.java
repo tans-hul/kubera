@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,7 +50,7 @@ public class DesignService {
             List<DesignListApiResponse> designListApiResponse = designList.stream()
                     .map(design -> {
                         DesignListApiResponse response = new DesignListApiResponse();
-                        response.setId(design.getId());
+                        response.setId(design.getId().toString());
                         response.setDesignName(design.getDesignName());
                         response.setImagesPaths(design.getImagePaths());
                         response.setDesignCategory(design.getDesignCategory());
@@ -71,10 +72,10 @@ public class DesignService {
 
         }
     }
-    public DesignInfo findById(Long designId){
+    private DesignInfo findById(String designId){
 
         try {
-            Optional<DesignInfo> designInfo = designRepository.findById(designId);
+            Optional<DesignInfo> designInfo = designRepository.findById(UUID.fromString(designId));
             return designInfo.orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
         } catch (ResourceNotFoundException e) {
             throw e;
@@ -83,14 +84,14 @@ public class DesignService {
         }
 
     }
-    public DesignApiResponse getDesignById(Long designId) {
+    public DesignApiResponse getDesignById(String designId) {
         try {
-            Optional<DesignInfo> designInfoOpt = designRepository.findById(designId);
-            DesignInfo designInfo = designInfoOpt.orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
+            DesignInfo designInfo = findById(designId);
+//            DesignInfo designInfo = designInfoOpt.orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
 
             // Convert DesignInfo to DesignApiResponse
             DesignApiResponse response = new DesignApiResponse();
-            response.setId(designInfo.getId());
+            response.setId(designInfo.getId().toString());
             response.setDesignName(designInfo.getDesignName());
             response.setDesignStory(designInfo.getDesignStory());
             response.setDesignDescription(designInfo.getDesignDescription());
@@ -136,7 +137,7 @@ public class DesignService {
 
         // Set artist if artistId is provided
         if (designUploadReq.getArtistId() != null) {
-            ArtistInfo artist = artistRepository.findById(designUploadReq.getArtistId())
+            ArtistInfo artist = artistRepository.findById(UUID.fromString(designUploadReq.getArtistId()))
                     .orElse(null);
             designInfo.setArtist(artist);
         }
@@ -150,7 +151,7 @@ public class DesignService {
                     // Save file to storage (implement your file storage logic)
                     String imagePath = null;
                     try {
-                        imagePath = imgStorageService.uploadImage(file, designUploadReq.getArtistId(), retDesign.getId() , file.getOriginalFilename());
+                        imagePath = imgStorageService.uploadImage(file, designUploadReq.getArtistId(), retDesign.getId().toString() , file.getOriginalFilename());
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -167,7 +168,7 @@ public class DesignService {
 
 
 
-    public ResponseEntity<?> uplpoadImages(Long designId, List<MultipartFile> images) {
+    public ResponseEntity<?> uplpoadImages(String designId, List<MultipartFile> images) {
         try {
             // Validate input parameters
             if (designId == null) {
@@ -187,7 +188,7 @@ public class DesignService {
                     return ResponseEntity.badRequest().body("One or more files are empty");
                 }
 
-                String fileName = imgStorageService.uploadImage(image ,design.getArtist().getId(), designId , image.getOriginalFilename());
+                String fileName = imgStorageService.uploadImage(image ,design.getArtist().getId().toString(), designId , image.getOriginalFilename());
                 imagePaths.add(fileName);
             }
 
@@ -208,7 +209,7 @@ public class DesignService {
                     .body("An unexpected error occurred: " + e.getMessage());
         }
     }
-    public ResponseEntity<?> getDesignWithImages(Long designId){
+    public ResponseEntity<?> getDesignWithImages(String designId){
         try {
             // Get design information in the desired response format
             DesignApiResponse design = getDesignById(designId);
@@ -225,11 +226,5 @@ public class DesignService {
         }
     }
 
-    public ResponseEntity<?> getImage(Long designId,String fileName){
 
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_JPEG) // Adjust based on your image type
-                .body("resource");
-    }
 }

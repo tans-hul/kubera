@@ -4,13 +4,16 @@ import com.example.Kubera.Entity.ArtistWallet;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.util.UUID;
+
 @Entity
 @Table(name = "bank_account")
 @Data
 public class BankAccount {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(columnDefinition = "uuid", updatable = false)
+    private UUID id;
 
     @Column(name = "account_holder_name", nullable = false)
     private String accountHolderName;

@@ -79,6 +79,6 @@ public class AgentController {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();
         AgentInfo currentAgent = agentService.findByUsername(username);
-        return agentService.createOrderByAgentJeweller(currentAgent.getId(), orderRequest);
+        return agentService.createOrderByAgentJeweller(currentAgent.getId().toString(), orderRequest);
     }
 }

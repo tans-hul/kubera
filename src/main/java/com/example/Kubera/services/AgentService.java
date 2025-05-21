@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,11 +50,11 @@ public class AgentService {
     @Autowired
     private PaymentRepository paymentRepository;
 
-    public ResponseEntity<?> getOrderByAgentId(Long agentId){
+    public ResponseEntity<?> getOrderByAgentId(String agentId){
 
         try {
             // Validate AgentInfo existence
-            AgentInfo agent = agentRepository.findById(agentId).orElseThrow(
+            AgentInfo agent = agentRepository.findById(UUID.fromString(agentId)).orElseThrow(
                     () -> new RuntimeException("Agent with ID " + agentId + " does not exist.")
             );
 
@@ -97,7 +98,7 @@ public class AgentService {
     }
 
     public ProductInfo getUpdatedProductInfoFromUpdateProdReq(UpdateProductInfoRequest updateProductInfoRequest){
-        ProductInfo productInfo = productInfoRepository.findById(updateProductInfoRequest.getProductId()).orElseThrow(
+        ProductInfo productInfo = productInfoRepository.findById(UUID.fromString(updateProductInfoRequest.getProductId())).orElseThrow(
                 () -> new RuntimeException("Product with ID " + updateProductInfoRequest.getProductId() + " does not exist.")
         );
         productInfo.setOrderDescription(updateProductInfoRequest.getOrderDescription());
@@ -110,27 +111,27 @@ public class AgentService {
         return productInfo;
     }
 
-    public ResponseEntity<?> getArtistByAgentId(Long AgentId){
+    public ResponseEntity<?> getArtistByAgentId(String agentId){
 
-        return new ResponseEntity<>(artistRepository.findByAgentInfo(AgentId),HttpStatusCode.valueOf(200));
+        return new ResponseEntity<>(artistRepository.findByAgentInfo(UUID.fromString(agentId)),HttpStatusCode.valueOf(200));
 
     }
 
-    public AgentInfo getAgentById(Long agentId){
-        return artistRepository.findById(agentId)
+    public AgentInfo getAgentById(String agentId){
+        return artistRepository.findById(UUID.fromString(agentId))
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"))
                 .getAgent();
     }
 
-    public ResponseEntity<?> createOrderByAgentJeweller(Long agentId, AgentJewellerOrderReq orderRequest) {
+    public ResponseEntity<?> createOrderByAgentJeweller(String agentId, AgentJewellerOrderReq orderRequest) {
         try {
             // Validate agent, jeweller and artist
-            AgentInfo agent = agentRepository.findById(agentId)
+            AgentInfo agent = agentRepository.findById(UUID.fromString(agentId))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"));
 
             JewellersInfo jeweller = jewellerService.getJewellerById(orderRequest.getJewellerId());
-            ArtistInfo artist = artistRepository.findById(orderRequest.getArtistId())
+            ArtistInfo artist = artistRepository.findById(UUID.fromString(orderRequest.getArtistId()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Artist not found"));
 
             // Create and save the order

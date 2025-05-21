@@ -6,9 +6,9 @@ import java.math.BigDecimal;
 
 @Data
 public class GetOrderListByJewellerRes {
-    private Long orderId;
+    private String orderId;
     private String orderStatus;
-    private Long paymentId;
+    private String paymentId;
     private String paymentStatus;
     private String artistName;
     private boolean isTokenPaid;

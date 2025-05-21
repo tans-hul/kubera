@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -62,9 +63,9 @@ public class JewellerWalletService {
         return walletRepository.save(wallet);
     }
 
-    private JewellerWallet getWallet(Long walletId, Long jewellerId) {
+    private JewellerWallet getWallet(String walletId, String jewellerId) {
         logger.debug("Retrieving wallet ID: {} for jeweller ID: {}", walletId, jewellerId);
-        JewellerWallet wallet = walletRepository.findById(walletId)
+        JewellerWallet wallet = walletRepository.findById(UUID.fromString(walletId))
                 .orElseThrow(() -> {
                     logger.error("Wallet not found: {}", walletId);
                     return new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet not found");
@@ -80,15 +81,15 @@ public class JewellerWalletService {
     }
 
     @Transactional
-    public JewellerWallet createWallet(Long jewellerId) {
+    public JewellerWallet createWallet(String jewellerId) {
         logger.info("Creating wallet for jeweller ID: {}", jewellerId);
-        JewellersInfo jeweller = jewellerRepository.findById(jewellerId)
+        JewellersInfo jeweller = jewellerRepository.findById(UUID.fromString(jewellerId))
                 .orElseThrow(() -> {
                     logger.error("Jeweller not found: {}", jewellerId);
                     return new ResponseStatusException(HttpStatus.NOT_FOUND, "Jeweller not found");
                 });
 
-        if (walletRepository.existsByJewellerId(jewellerId)) {
+        if (walletRepository.existsByJewellerId(UUID.fromString(jewellerId))) {
             logger.error("Wallet already exists for jeweller: {}", jewellerId);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Wallet already exists for this jeweller");
         }

@@ -7,7 +7,7 @@ import java.util.Set;
 
 @Data
 public class JewellerOrderReq {
-    private Long jwellerid;
-    private Long artistId;
+    private String jwellerid;
+    private String artistId;
     private List<JewellerOrderDesignRequest> designIds;
 }

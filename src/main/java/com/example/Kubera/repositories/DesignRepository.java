@@ -8,9 +8,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Repository
-public interface DesignRepository extends JpaRepository<DesignInfo, Long> {
+public interface DesignRepository extends JpaRepository<DesignInfo, UUID> {
 //    List<DesignInfo> findByArtist(ArtistInfo artist);
 //    List<DesignInfo> findByDesignNameContainingIgnoreCase(String designName);
 //    List<DesignInfo> findByArtistAndDesignNameContainingIgnoreCase(ArtistInfo artist, String designName);

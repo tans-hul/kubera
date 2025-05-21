@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.UUID;
+
 @Service
 public class ArtistWalletService {
     @Autowired
@@ -22,8 +24,8 @@ public class ArtistWalletService {
 
 
     public ArtistWallet addMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
-        ArtistWallet artistWallet = artistWalletRepository.getReferenceById(walletAddOrDedMoneyReq.getWalletId());
-        if(artistWallet.getArtist() == artistRepository.getReferenceById(walletAddOrDedMoneyReq.getArtistId())){
+        ArtistWallet artistWallet = artistWalletRepository.getReferenceById(UUID.fromString(walletAddOrDedMoneyReq.getWalletId()));
+        if(artistWallet.getArtist() == artistRepository.getReferenceById(UUID.fromString(walletAddOrDedMoneyReq.getArtistId()))){
             BigDecimal amm = walletAddOrDedMoneyReq.getAmmount();
             artistWallet.setBalance( artistWallet.getBalance().add(amm));
             artistWalletRepository.save(artistWallet);
@@ -35,8 +37,8 @@ public class ArtistWalletService {
 
     }
     public ArtistWallet DeductMoneyToWallet(WalletAddOrDedMoneyReq walletAddOrDedMoneyReq){
-        ArtistWallet artistWallet = artistWalletRepository.getReferenceById(walletAddOrDedMoneyReq.getWalletId());
-        if(artistWallet.getArtist() == artistRepository.getReferenceById(walletAddOrDedMoneyReq.getArtistId())){
+        ArtistWallet artistWallet = artistWalletRepository.getReferenceById(UUID.fromString(walletAddOrDedMoneyReq.getWalletId()));
+        if(artistWallet.getArtist() == artistRepository.getReferenceById(UUID.fromString(walletAddOrDedMoneyReq.getArtistId()))){
             BigDecimal amm = walletAddOrDedMoneyReq.getAmmount();
             artistWallet.setBalance( artistWallet.getBalance().subtract(amm));
             artistWalletRepository.save(artistWallet);

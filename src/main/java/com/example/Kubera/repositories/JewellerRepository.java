@@ -7,9 +7,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
-public interface JewellerRepository extends JpaRepository<JewellersInfo, Long> {
+public interface JewellerRepository extends JpaRepository<JewellersInfo, UUID> {
     Optional<JewellersInfo> findByUsername(String username);
     Optional<JewellersInfo> findByEmail(String email);
     boolean existsByUsername(String username);

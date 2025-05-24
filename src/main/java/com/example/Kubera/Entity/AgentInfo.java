@@ -11,8 +11,10 @@ import java.util.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "agent_info")
-public class AgentInfo {
+@Table(name = "agent_info", indexes = {
+        @Index(name = "idx_agent_username", columnList = "username", unique = true),
+        @Index(name = "idx_agent_email", columnList = "email", unique = true),
+})public class AgentInfo {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(columnDefinition = "uuid", updatable = false)

@@ -16,7 +16,7 @@ public class JewellerWallet {
     private UUID id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "jeweller_id", nullable = false, unique = true)
+    @JoinColumn(name = "jeweller_id", columnDefinition = "uuid", nullable = false, unique = true)
     private JewellersInfo jeweller;
 
     @Column(name = "balance", nullable = false)

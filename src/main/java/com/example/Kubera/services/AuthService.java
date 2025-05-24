@@ -120,6 +120,7 @@ public class AuthService {
         //set Bank account later in next step after the artist wallet is set
         ArtistWallet retWallet = artistWalletRepository.save(artistWallet);
 
+
         retArtist.setArtistWallet(retWallet);
         artistRepository.save(retArtist);
         return ResponseEntity.ok("Artist registered successfully");

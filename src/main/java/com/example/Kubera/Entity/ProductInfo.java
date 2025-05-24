@@ -6,7 +6,11 @@ import lombok.Data;
 import java.util.UUID;
 
 @Entity
-@Table(name = "product")
+@Table(name = "product", indexes = {
+        @Index(name = "idx_product_design", columnList = "design_id"),
+        @Index(name = "idx_product_payment", columnList = "payment_id"),
+        @Index(name = "idx_product_order", columnList = "order_id")
+})
 @Data
 public class ProductInfo {
     @Id
@@ -15,7 +19,7 @@ public class ProductInfo {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "design_id", nullable = false)
+    @JoinColumn(name = "design_id", columnDefinition = "uuid", nullable = false)
     private DesignInfo design;
 
     @Column(name = "order_description")
@@ -43,12 +47,11 @@ public class ProductInfo {
     private boolean isFulfilledSingle;
 
     @OneToOne(cascade = CascadeType.ALL)
-    @JoinColumn(name = "payment_id")
+    @JoinColumn(name = "payment_id", columnDefinition = "uuid")
     private PaymentsTable payment;
 
-
     @ManyToOne
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", columnDefinition = "uuid")
     private OrderTable order;
 }
 

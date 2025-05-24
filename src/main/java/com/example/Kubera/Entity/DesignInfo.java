@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "design_info")
+@Table(name = "design_info", indexes = {
+        @Index(name = "idx_design_artist", columnList = "artist_id")
+})
 @Data
 public class DesignInfo {
     @Id
@@ -36,7 +38,7 @@ public class DesignInfo {
     private List<String> imagePaths = new ArrayList<>();
 
     @ManyToOne
-    @JoinColumn(name = "artist_id")
+    @JoinColumn(name = "artist_id", columnDefinition = "uuid")
     private ArtistInfo artist;
 
     @Column(name = "price")

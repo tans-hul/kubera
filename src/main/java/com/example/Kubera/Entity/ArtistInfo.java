@@ -8,7 +8,9 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
-@Table(name = "artist_info")
+@Table(name = "artist_info", indexes = {
+        @Index(name = "idx_artist_username", columnList = "username", unique = true)
+})
 @Data
 public class ArtistInfo {
     @Id
@@ -34,11 +36,11 @@ public class ArtistInfo {
     private String phoneNumber;
 
     @OneToOne
-    @JoinColumn(name = "artist_wallet", nullable = true)
+    @JoinColumn(name = "artist_wallet", columnDefinition = "uuid", nullable = true)
     private ArtistWallet artistWallet;
 
     @ManyToOne
-    @JoinColumn(name = "agent_id")
+    @JoinColumn(name = "agent_id", columnDefinition = "uuid")
     private AgentInfo agent;
 
     @OneToMany(mappedBy = "artist")

@@ -7,7 +7,11 @@ import java.util.UUID;
 
 @Data
 @Entity
-@Table(name = "jewellers_info")
+@Table(name = "jewellers_info", indexes = {
+        @Index(name = "idx_jeweller_username", columnList = "username", unique = true),
+        @Index(name = "idx_jeweller_email", columnList = "email", unique = true),
+        @Index(name = "idx_jeweller_agent", columnList = "agent_id")
+})
 public class JewellersInfo {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -33,7 +37,7 @@ public class JewellersInfo {
     private String phoneNumber;
 
     @ManyToOne
-    @JoinColumn(name = "agent_id")
+    @JoinColumn(name = "agent_id", columnDefinition = "uuid")
     private AgentInfo agent;
     @OneToOne(mappedBy = "jeweller", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private JewellerWallet wallet;

@@ -10,8 +10,11 @@ import java.time.LocalDate;
 import java.util.*;
 
 @Entity
-@Table(name = "order_table")
-@Data
+@Table(name = "order_table", indexes = {
+        @Index(name = "idx_order_jeweller", columnList = "jeweller_id"),
+        @Index(name = "idx_order_artist", columnList = "artist_id"),
+        @Index(name = "idx_order_status", columnList = "order_status")
+})@Data
 public class OrderTable {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -19,15 +22,15 @@ public class OrderTable {
     private UUID id;
 
     @ManyToOne
-    @JoinColumn(name = "jeweller_id")
+    @JoinColumn(name = "jeweller_id", columnDefinition = "uuid")
     private JewellersInfo jeweller;
 
     @OneToMany(cascade = CascadeType.ALL)
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", columnDefinition = "uuid")
     private List<PaymentsTable> paymentSet = new ArrayList<>();
 
     @ManyToOne
-    @JoinColumn(name = "artist_id")
+    @JoinColumn(name = "artist_id", columnDefinition = "uuid")
     private ArtistInfo artist;
 
     @Column(name = "is_fulfilled")

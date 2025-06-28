@@ -5,6 +5,7 @@ import com.example.Kubera.constants.OrderConstants;
 import com.example.Kubera.constants.enums.OrderStatus;
 import com.example.Kubera.constants.enums.PaymentStatus;
 import com.example.Kubera.dto.requests.*;
+import com.example.Kubera.dto.responses.ArtistInfoListResponseDTO;
 import com.example.Kubera.repositories.*;
 import org.checkerframework.checker.units.qual.A;
 import org.slf4j.Logger;
@@ -111,10 +112,18 @@ public class AgentService {
         return productInfo;
     }
 
-    public ResponseEntity<?> getArtistByAgentId(String agentId){
+    public List<ArtistInfoListResponseDTO> getArtistByAgentId(AgentInfo agent) {
 
-        return new ResponseEntity<>(artistRepository.findByAgentInfo(UUID.fromString(agentId)),HttpStatusCode.valueOf(200));
-
+        return agent.getArtists().stream()
+                .map(artist -> {
+                    ArtistInfoListResponseDTO response = new ArtistInfoListResponseDTO();
+                    response.setId(artist.getId().toString());
+                    response.setName(artist.getName());
+                    response.setEmail(artist.getEmail());
+                    response.setPhoneNumber(artist.getPhoneNumber());
+                    return response;
+                })
+                .collect(Collectors.toList());
     }
 
     public AgentInfo getAgentById(String agentId){
@@ -150,6 +159,9 @@ public class AgentService {
 
             for (DesignUploadReqForCustomOrder designReq : orderRequest.getDesignUploadReqForCustomOrder()) {
                 // Upload custom design
+                DesignUploadReq designUploadReq = designReq.getDesignUploadReq();
+                designUploadReq.setArtistId(orderRequest.getArtistId());
+                designReq.setDesignUploadReq(designUploadReq);
                 DesignInfo design = designService.uploadDesign(designReq.getDesignUploadReq(), true);
 
                 // Calculate amounts

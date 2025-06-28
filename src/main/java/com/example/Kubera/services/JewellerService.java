@@ -299,6 +299,14 @@ public class JewellerService {
         }
     }
 
+    public List<JewellersInfo> getAllJewellers() {
+        // Fetch all jewellers from the repository
+        return jewellerRepository.findAll();
+
+        // Map each JewellersInfo entity to JewellerInfoResponseDTO
+
+    }
+
 
 
 }

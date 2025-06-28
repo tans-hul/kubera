@@ -4,10 +4,9 @@ package com.example.Kubera.controllers;
 import com.example.Kubera.Entity.AgentInfo;
 import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.ProductInfo;
-import com.example.Kubera.dto.requests.AgentJewellerOrderReq;
-import com.example.Kubera.dto.requests.CreateCallFromAgentToJewellerReq;
-import com.example.Kubera.dto.requests.GetArtistByAgentReq;
-import com.example.Kubera.dto.requests.UpdateProductInfoRequest;
+import com.example.Kubera.dto.requests.*;
+import com.example.Kubera.dto.responses.ArtistInfoListResponseDTO;
+import com.example.Kubera.dto.responses.JewellerInfoResponseDTO;
 import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.services.AgentService;
 import com.example.Kubera.services.CommanService.TwilioService;
@@ -23,7 +22,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/agent")
@@ -54,11 +58,63 @@ public class AgentController {
         return productInfoService.editProduct(updatedProdInfo);
 
     }
-    @PostMapping("/getArtistForAgent")
+    @GetMapping("/getArtistForAgent")
     @PreAuthorize("hasRole('AGENT')")
-    public ResponseEntity<?> getArtistyAgent(@RequestBody GetArtistByAgentReq req){
-        return agentService.getArtistByAgentId(req.getArtist_id());
+    public ResponseEntity<?> getArtistyAgent() {
+        try {
+            // Call the service method and return the response
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+            // Extract the username from the authentication object
+            String username = authentication.getName();
+
+            // Fetch the agent details using the username
+            AgentInfo agent = agentService.findByUsername(username);
+
+            // Return the agent ID
+            List<ArtistInfoListResponseDTO> artistResponse = agentService.getArtistByAgentId(agent);
+            return ResponseEntity.ok(artistResponse);
+        } catch (ResponseStatusException ex) {
+            // Handle known exceptions (e.g., agent not found)
+            return ResponseEntity.status(ex.getStatusCode()).body(ex.getReason());
+        } catch (Exception ex) {
+            // Handle unexpected exceptions
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("An unexpected error occurred: " + ex.getMessage());
+        }
     }
+
+    @GetMapping("/getAllJewellers")
+    @PreAuthorize("hasRole('AGENT')")
+    public ResponseEntity<?> getAllJewellers() {
+        try {
+            // Fetch all jewellers from the database
+            List<JewellersInfo> jewellers = jewellerService.getAllJewellers();
+
+            if (jewellers.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+            }
+
+            // Map the jewellers to a simplified response DTO
+            List<JewellerInfoResponseDTO> response = jewellers.stream()
+                    .map(jeweller -> {
+                        JewellerInfoResponseDTO dto = new JewellerInfoResponseDTO();
+                        dto.setId(jeweller.getId().toString());
+                        dto.setName(jeweller.getName());
+                        dto.setEmail(jeweller.getEmail());
+                        dto.setPhoneNumber(jeweller.getPhoneNumber());
+                        return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("An unexpected error occurred: " + e.getMessage());
+        }
+    }
+
+
 
     @GetMapping("/call")
         public ResponseEntity<?> call(@RequestBody CreateCallFromAgentToJewellerReq createCallFromAgentToJewellerReq){
@@ -70,15 +126,37 @@ public class AgentController {
         twilioService.callFromAgentToJeweler(agentInfo.getUsername(), jewellersInfo.getUsername());
         return ResponseEntity.ok("Call placed successfully");
     }
-    @PostMapping("/create-order")
-    @PreAuthorize("hasRole('AGENT')")
-    public ResponseEntity<?> createOrderByAgentJeweller(
-            @RequestBody AgentJewellerOrderReq orderRequest) {
+//    @PostMapping("/create-order" )
+//    @PreAuthorize("hasRole('AGENT')")
+//    @CrossOrigin(origins = "*")
+//    public ResponseEntity<?> createOrderByAgentJeweller(
+//            @RequestBody AgentJewellerOrderReq orderRequest) {
+//
+//        // Get current authenticated agent
+//        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+//        String username = authentication.getName();
+//        AgentInfo currentAgent = agentService.findByUsername(username);
+//        return agentService.createOrderByAgentJeweller(currentAgent.getId().toString(), orderRequest);
+//    }
 
-        // Get current authenticated agent
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String username = authentication.getName();
-        AgentInfo currentAgent = agentService.findByUsername(username);
-        return agentService.createOrderByAgentJeweller(currentAgent.getId().toString(), orderRequest);
+    @PostMapping(value = "/create-order", consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('AGENT')")
+    @CrossOrigin(origins = "*")
+    public ResponseEntity<?> createOrderByAgentJeweller(
+            @ModelAttribute AgentJewellerOrderReq orderRequest) {
+
+        try {
+            // Get current authenticated agent
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String username = authentication.getName();
+            AgentInfo currentAgent = agentService.findByUsername(username);
+
+            // Pass the request to the service layer
+            return agentService.createOrderByAgentJeweller(currentAgent.getId().toString(), orderRequest);
+        } catch (Exception e) {
+            logger.error("Error creating order: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("An error occurred while creating the order: " + e.getMessage());
+        }
     }
 }

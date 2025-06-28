@@ -1,5 +1,6 @@
 package com.example.Kubera.dto.requests;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,6 +18,7 @@ public class DesignUploadReq {
     private BigDecimal price;
     private float weight;
     private float carats;
-    private List<MultipartFile> images = new ArrayList<>();
+    @JsonIgnore // Add this to prevent serialization issues
+    private transient List<MultipartFile> images;
     private boolean isCustom;
 }

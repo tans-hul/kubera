@@ -127,10 +127,10 @@ public class AgentService {
     }
 
     public AgentInfo getAgentById(String agentId){
-        return artistRepository.findById(UUID.fromString(agentId))
+        logger.info("Inside getAgentById with Agent Id : {}",agentId);
+        return agentRepository.findById(UUID.fromString(agentId))
                 .orElseThrow(
-                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"))
-                .getAgent();
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"));
     }
 
     public ResponseEntity<?> createOrderByAgentJeweller(String agentId, AgentJewellerOrderReq orderRequest) {

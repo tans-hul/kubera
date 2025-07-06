@@ -24,11 +24,15 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.VM_PRIVATE_KEY }}" > ~/.ssh/private_key
           chmod 600 ~/.ssh/private_key
+          echo "Key file size: $(wc -c < ~/.ssh/private_key)"
+          echo "Key starts with: $(head -1 ~/.ssh/private_key)"
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
+          echo "Key file size: $(wc -c < ~/.ssh/known_hosts)"
+          echo "Key starts with: $(head -1 ~/.ssh/known_hosts)"
 
       - name: Stop existing application
         run: |
-          ssh -i vm_deploy_key ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} '
+          ssh -i ~/.ssh/private_key ${{secrets.VM_USERNAME}}@{{secrets.VM_HOST}} '
           pid=$(pgrep -f Kubera-0.0.1-SNAPSHOT.jar)
           if [ ! -z "$pid" ]; then
             kill -9 $pid

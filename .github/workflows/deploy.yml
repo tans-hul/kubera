@@ -25,18 +25,25 @@ jobs:
           echo "${{ secrets.VM_PRIVATE_KEY }}" > ~/.ssh/private_key
           chmod 600 ~/.ssh/private_key
           echo "Key file size: $(wc -c < ~/.ssh/private_key)"
-          echo "Key starts with: $(head -1 ~/.ssh/private_key)"
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
           echo "Key file size: $(wc -c < ~/.ssh/known_hosts)"
-          echo "Key starts with: $(head -1 ~/.ssh/known_hosts)"
-
       - name: Stop existing application
         run: |
-          ssh -i ~/.ssh/private_key ${{secrets.VM_USERNAME}}@${{secrets.VM_HOST}} '
-          pid=$(pgrep -f Kubera-0.0.1-SNAPSHOT.jar)
-          if [ ! -z "$pid" ]; then
-            kill -9 $pid
-          fi'
+          ssh -i ~/.ssh/private_key ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} "
+          echo 'Stopping application...'
+          pid=\$(pgrep -f 'Kubera-0.0.1-SNAPSHOT.jar')
+          if [ ! -z \"\$pid\" ]; then
+            echo 'Found process with PID: '\$pid
+            kill -15 \$pid
+            sleep 5
+            if kill -0 \$pid 2>/dev/null; then
+              echo 'Force killing...'
+              kill -9 \$pid
+            fi
+            echo 'Application stopped'
+          else
+            echo 'Application not running'
+          fi"
 
       - name: Deploy to VM
         run: |

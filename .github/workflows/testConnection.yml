@@ -12,6 +12,6 @@
     ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
 
 - name: Test SSH Connection
-    run: |
-      ssh -i ~/.ssh/private_key -o StrictHostKeyChecking=no \
-          ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} "echo 'Connection successful'"
+  run: |
+    ssh -i ~/.ssh/private_key -o StrictHostKeyChecking=no \
+        ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} "echo 'Connection successful'"

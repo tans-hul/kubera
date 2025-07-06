@@ -32,7 +32,7 @@ jobs:
 
       - name: Stop existing application
         run: |
-          ssh -i ~/.ssh/private_key ${{secrets.VM_USERNAME}}@{{secrets.VM_HOST}} '
+          ssh -i ~/.ssh/private_key ${{secrets.VM_USERNAME}}@${{secrets.VM_HOST}} '
           pid=$(pgrep -f Kubera-0.0.1-SNAPSHOT.jar)
           if [ ! -z "$pid" ]; then
             kill -9 $pid

@@ -22,7 +22,7 @@ jobs:
       - name: Setup SSH
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.VM_PRIVATE_KEY }}" > ~/.ssh/private_key
+          echo ~/.ssh/id_rsa > ~/.ssh/private_key
           chmod 600 ~/.ssh/private_key
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
 

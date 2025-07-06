@@ -55,7 +55,7 @@ public class DesignService {
                         response.setImagesPaths(design.getImagePaths());
                         response.setDesignCategory(design.getDesignCategory());
                         response.setPrice(design.getPrice());
-
+                        response.setDesignDescription(design.getDesignDescription());
                         // Get designer name from artist if available
                         if (design.getArtist() != null) {
                             response.setDesignerName(design.getArtist().getName()); // Assuming ArtistInfo has getName() method

@@ -15,6 +15,7 @@ public class DesignListApiResponse {
     private List<String> imagesPaths;
     private String designerName;
     private String designCategory;
+    private String designDescription;
     private BigDecimal price;
 
 }

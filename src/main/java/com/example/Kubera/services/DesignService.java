@@ -3,9 +3,12 @@ package com.example.Kubera.services;
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.custumExceptions.ResourceNotFoundException;
+import com.example.Kubera.dto.requests.DesignImgUploadReq;
 import com.example.Kubera.dto.requests.DesignUploadReq;
+import com.example.Kubera.dto.requests.DesignUploadWithoutImgReq;
 import com.example.Kubera.dto.responses.DesignApiResponse;
 import com.example.Kubera.dto.responses.DesignListApiResponse;
+import com.example.Kubera.dto.responses.DesignUploadReqWithoutImgRes;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.DesignRepository;
 import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
@@ -164,6 +167,71 @@ public class DesignService {
         // Save the design
         return designRepository.save(retDesign);
     }
+
+
+    public DesignUploadReqWithoutImgRes uploadDesignWithoutImages(DesignUploadWithoutImgReq designUploadWithoutImgReq, boolean isCustom){ DesignInfo designInfo = new DesignInfo();
+
+        designInfo.setDesignName(designUploadWithoutImgReq.getDesignName());
+        designInfo.setDesignStory(designUploadWithoutImgReq.getDesignStory());
+        designInfo.setDesignDescription(designUploadWithoutImgReq.getDesignDescription());
+        designInfo.setPrice(designUploadWithoutImgReq.getPrice());
+        designInfo.setWeight(designUploadWithoutImgReq.getWeight());
+        designInfo.setCarats(designUploadWithoutImgReq.getCarats());
+        designInfo.setDesignCategory(designInfo.getDesignCategory());
+        designInfo.setCustom(isCustom);
+        //set it in te
+
+
+
+        // Set artist if artistId is provided
+        if (designUploadWithoutImgReq.getArtistId() != null) {
+            ArtistInfo artist = artistRepository.findById(UUID.fromString(designUploadWithoutImgReq.getArtistId()))
+                    .orElse(null);
+            designInfo.setArtist(artist);
+        }
+        DesignInfo retDesign = designRepository.save(designInfo);
+        //map retDesign
+        DesignUploadReqWithoutImgRes designUploadReqWithoutImgRes = new DesignUploadReqWithoutImgRes();
+        designUploadReqWithoutImgRes.setDesignId(retDesign.getId().toString());
+        designUploadReqWithoutImgRes.setDesignName(retDesign.getDesignName());
+        if ((retDesign.getArtist() != null)) {
+            designUploadReqWithoutImgRes.setArtistId(retDesign.getArtist().getId().toString());
+        }
+        return designUploadReqWithoutImgRes;
+    }
+
+    public DesignUploadReqWithoutImgRes uploadDesignImages(DesignImgUploadReq designImgUploadReq){
+
+        DesignInfo retDesign = designRepository.getReferenceById(UUID.fromString(designImgUploadReq.getDesignId()));
+
+        // Handle image uploads if any
+        List<String> imagePaths = new ArrayList<>();
+        if (designImgUploadReq.getImages() != null && !designImgUploadReq.getImages().isEmpty()) {
+            for (MultipartFile file : designImgUploadReq.getImages()) {
+                if (!file.isEmpty()) {
+                    // Save file to storage (implement your file storage logic)
+                    String imagePath = null;
+                    try {
+                        imagePath = imgStorageService.uploadImage(file, designImgUploadReq.getArtistId(), retDesign.getId().toString() , file.getOriginalFilename());
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    imagePaths.add(imagePath);
+                }
+            }
+        }
+        retDesign = designRepository.save(retDesign);
+        retDesign.setImagePaths(imagePaths);
+        DesignUploadReqWithoutImgRes designUploadReqWithoutImgRes = new DesignUploadReqWithoutImgRes();
+        designUploadReqWithoutImgRes.setDesignId(retDesign.getId().toString());
+        designUploadReqWithoutImgRes.setDesignName(retDesign.getDesignName());
+        if ((retDesign.getArtist() != null)) {
+            designUploadReqWithoutImgRes.setArtistId(retDesign.getArtist().getId().toString());
+        }
+        // Save the design
+        return designUploadReqWithoutImgRes;
+    }
+
 
 
 

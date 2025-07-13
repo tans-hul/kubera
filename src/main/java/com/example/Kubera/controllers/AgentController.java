@@ -48,7 +48,7 @@ public class AgentController {
     @Autowired
     JewellerService jewellerService;
 
-    @PutMapping("/updateproduct")
+    @PutMapping("/updateproduct" )
     @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<?> updateProductInfo(@RequestBody UpdateProductInfoRequest updatedProductInfo){
         //sets updated Field

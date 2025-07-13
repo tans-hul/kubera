@@ -20,7 +20,8 @@ public interface DesignRepository extends JpaRepository<DesignInfo, UUID> {
 //            "LOWER(d.designName) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
 //            "LOWER(d.designDescription) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
 //    List<DesignInfo> searchDesigns(@Param("searchTerm") String searchTerm);
-        @Query("SELECT d FROM DesignInfo d WHERE d.isCustom = false")
+//        @Query("SELECT d FROM DesignInfo d WHERE d.isCustom = false")
+        @Query("SELECT d FROM DesignInfo d")
         List<DesignInfo> findAllNonCustomDesigns();
 
 }

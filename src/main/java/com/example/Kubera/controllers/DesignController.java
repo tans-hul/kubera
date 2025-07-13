@@ -2,8 +2,10 @@ package com.example.Kubera.controllers;
 
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
+import com.example.Kubera.Security.JwtUtil;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.services.ArtistService;
+import com.example.Kubera.services.CommanService.CustomUserDetailsService;
 import com.example.Kubera.services.DesignService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,6 +27,11 @@ import java.util.Map;
 public class DesignController {
 
     private final static Logger logger = LoggerFactory.getLogger(DesignController.class);
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Autowired
+    private CustomUserDetailsService customUserDetailsService;
 
     @Autowired
     DesignService designService;
@@ -54,29 +60,28 @@ public class DesignController {
         return designService.getDesignWithImages(designId);
     }
 
-    @PostMapping("/design/Post")
+    @PostMapping(value = "/post" ,consumes = "multipart/form-data")
     @PreAuthorize("hasRole('ARTIST') or hasRole('AGENT')")
     public ResponseEntity<?> uploadNewDesign(@ModelAttribute DesignUploadReq designUploadReq,
-                                             Authentication authentication) {
+                                             @RequestHeader("Authorization") String authHeader) {
         try {
             logger.info("Uploading new design: {}", designUploadReq);
             // Validate the request if needed
             if (designUploadReq.getDesignName() == null || designUploadReq.getDesignName().trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Design name is required");
             }
-
+            String username = extractUsernameFromAuthHeader(authHeader);
             // Check if artistId is null and current user is an ARTIST
-            if (designUploadReq.getArtistId() == null &&
-                    authentication.getAuthorities().stream()
-                            .anyMatch(a -> a.getAuthority().equals("ROLE_ARTIST"))) {
+            if (designUploadReq.getArtistId() == null) {
+                // Check user role from token or database
+                UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
 
-                // Extract the artist ID from the authenticated user
-                UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-                String username = userDetails.getUsername();
+                if (userDetails.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_ARTIST"))) {
 
-                // Assuming you have a service to get artist by username
-                ArtistInfo artist = artistService.findByUsername(username);
-                designUploadReq.setArtistId(artist.getId().toString());
+                    ArtistInfo artist = artistService.findByUsername(username);
+                    designUploadReq.setArtistId(artist.getId().toString());
+                }
             }
 
             // Call the service to handle the design upload
@@ -100,7 +105,14 @@ public class DesignController {
     }
 
 
+    private String extractUsernameFromAuthHeader(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new IllegalArgumentException("Invalid Authorization header");
+        }
 
+        String token = authHeader.substring(7); // Remove "Bearer " prefix
+        return jwtUtil.extractUsername(token);
+    }
 
 
 //    @PostMapping("/design/Post")

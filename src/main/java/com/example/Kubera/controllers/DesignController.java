@@ -3,6 +3,7 @@ package com.example.Kubera.controllers;
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.Security.JwtUtil;
+import com.example.Kubera.dto.requests.DesignUpdateReq;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.services.ArtistService;
 import com.example.Kubera.services.CommanService.CustomUserDetailsService;
@@ -103,6 +104,53 @@ public class DesignController {
                     .body("Failed to upload design: " + e.getMessage());
         }
     }
+
+
+
+    @PostMapping(value = "/update" ,consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('ARTIST') or hasRole('AGENT')")
+    public ResponseEntity<?> updateDesign(@ModelAttribute DesignUpdateReq designUpdateReq,
+                                             @RequestHeader("Authorization") String authHeader) {
+        try {
+            logger.info("Uploading new design: {}", designUpdateReq);
+            // Validate the request if needed
+            if (designUpdateReq.getDesignName() == null || designUpdateReq.getDesignName().trim().isEmpty()) {
+                return ResponseEntity.badRequest().body("Design name is required");
+            }
+            String username = extractUsernameFromAuthHeader(authHeader);
+            // Check if artistId is null and current user is an ARTIST
+            if (designUpdateReq.getArtistId() == null) {
+                // Check user role from token or database
+                UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
+
+                if (userDetails.getAuthorities().stream()
+                        .anyMatch(a -> a.getAuthority().equals("ROLE_ARTIST"))) {
+
+                    ArtistInfo artist = artistService.findByUsername(username);
+                    designUpdateReq.setArtistId(artist.getId().toString());
+                }
+            }
+
+            // Call the service to handle the design upload
+            DesignInfo savedDesign = designService.updateDesign(designUpdateReq,false);
+
+            // Return success response with the saved design ID
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(Map.of(
+                            "message", "Design uploaded successfully",
+                            "designId", savedDesign.getId()
+                    ));
+        } catch (IllegalArgumentException e) {
+            // Handle validation errors
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            // Log the error
+            // Return error response
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to upload design: " + e.getMessage());
+        }
+    }
+
 
 
     private String extractUsernameFromAuthHeader(String authHeader) {

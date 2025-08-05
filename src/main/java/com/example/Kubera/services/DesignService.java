@@ -4,6 +4,7 @@ import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.custumExceptions.ResourceNotFoundException;
 import com.example.Kubera.dto.requests.DesignImgUploadReq;
+import com.example.Kubera.dto.requests.DesignUpdateReq;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.dto.requests.DesignUploadWithoutImgReq;
 import com.example.Kubera.dto.responses.DesignApiResponse;
@@ -232,6 +233,49 @@ public class DesignService {
         return designUploadReqWithoutImgRes;
     }
 
+    public DesignInfo updateDesign(DesignUpdateReq designUpdateReq, boolean isCustom){
+        DesignInfo designInfo = designRepository.getReferenceById(UUID.fromString(designUpdateReq.getDesignId()));
+        designInfo.setDesignName(designUpdateReq.getDesignName());
+        designInfo.setDesignStory(designUpdateReq.getDesignStory());
+        designInfo.setDesignDescription(designUpdateReq.getDesignDescription());
+        designInfo.setPrice(designUpdateReq.getPrice());
+        designInfo.setWeight(designUpdateReq.getWeight());
+        designInfo.setCarats(designUpdateReq.getCarats());
+        designInfo.setDesignCategory(designUpdateReq.getDesignCategory());
+        designInfo.setCustom(isCustom);
+        //set it in te
+
+
+
+        // Set artist if artistId is provided
+        if (designUpdateReq.getArtistId() != null) {
+            ArtistInfo artist = artistRepository.findById(UUID.fromString(designUpdateReq.getArtistId()))
+                    .orElse(null);
+            designInfo.setArtist(artist);
+        }
+        DesignInfo retDesign = designRepository.save(designInfo);
+
+        // Handle image uploads if any
+        List<String> imagePaths = new ArrayList<>();
+        if (designUpdateReq.getImages() != null && !designUpdateReq.getImages().isEmpty()) {
+            for (MultipartFile file : designUpdateReq.getImages()) {
+                if (!file.isEmpty()) {
+                    // Save file to storage (implement your file storage logic)
+                    String imagePath = null;
+                    try {
+                        imagePath = imgStorageService.uploadImage(file, designUpdateReq.getArtistId(), retDesign.getId().toString() , file.getOriginalFilename());
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    imagePaths.add(imagePath);
+                }
+            }
+        }
+        retDesign.setImagePaths(imagePaths);
+
+        // Save the design
+        return designRepository.save(retDesign);
+    }
 
 
 

@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 public class ProductInfoService {
     @Autowired
@@ -17,6 +19,9 @@ public class ProductInfoService {
 
     @Autowired
     private AgentService agentService;
+
+
+
 
     public ResponseEntity<?> editProduct(ProductInfo updatedProduct){
         try {
@@ -63,5 +68,13 @@ public class ProductInfoService {
             return ResponseEntity.internalServerError().body("An unexpected error occurred: " + e.getMessage());
         }
     }
+
+
+
+    public ProductInfo getProductById(String productId) {
+        return productInfoRepository.findById(UUID.fromString(productId))
+                .orElseThrow(() -> new RuntimeException("Product with ID " + productId + " does not exist."));
+    }
+
 
 }

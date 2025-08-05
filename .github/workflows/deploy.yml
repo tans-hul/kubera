@@ -47,15 +47,15 @@ jobs:
 
    
 
-      - name: Stop any running app instance
-        run: |
-          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
-          "pkill -f 'Kubera-0.0.1-SNAPSHOT.jar' || true"
-
-      - name: Start the app using nohup with configs
-        run: |
-          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
-          "nohup java -jar /home/kuberajewellery020/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar \
-          --spring.config.location=file:/home/kuberajewellery020/kubera-backend/application.properties \
-          -Dlogging.config=/home/kuberajewellery020/kubera-backend/logback.xml \
-          > /home/kuberajewellery020/kubera-logs/app.log 2>&1 &"
+#      - name: Stop any running app instance
+#        run: |
+#          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+#          "pkill -f 'Kubera-0.0.1-SNAPSHOT.jar' || true"
+#
+#      - name: Start the app using nohup with configs
+#        run: |
+#          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+#          "nohup java -jar /home/kuberajewellery020/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar \
+#          --spring.config.location=file:/home/kuberajewellery020/kubera-backend/application.properties \
+#          -Dlogging.config=/home/kuberajewellery020/kubera-backend/logback.xml \
+#          > /home/kuberajewellery020/kubera-logs/app.log 2>&1 &"

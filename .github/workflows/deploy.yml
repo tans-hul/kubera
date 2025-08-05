@@ -35,15 +35,17 @@ jobs:
         run: |
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Copy JAR to VM
-        run: |
-          scp -i ~/.ssh/id_rsa target/*.jar ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/home/kuberajewellery020/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar
-
       - name: Debug SSH permissions and files
         run: |
           ls -l ~/.ssh
           cat ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa\
+
+      - name: Copy JAR to VM
+        run: |
+          scp -i ~/.ssh/id_rsa target/*.jar ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/home/kuberajewellery020/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar
+
+   
 
       - name: Stop any running app instance
         run: |

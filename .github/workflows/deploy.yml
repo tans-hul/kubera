@@ -1,55 +1,50 @@
-name: Deploy to VM
+name: Deploy Spring Boot to GCP VM
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main  # Adjust to your default branch
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v2
+      - name: Checkout code
+        uses: actions/checkout@v3
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v3
         with:
-          java-version: '21'
           distribution: 'temurin'
+          java-version: '21'
 
-      - name: Build with Maven
-        run: mvn clean package -DskipTests
+      - name: Build JAR
+        run: ./mvnw clean package -DskipTests
 
-      - name: Setup SSH
+      - name: Add SSH key
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.VM_PRIVATE_KEY }}" > ~/.ssh/private_key
-          chmod 600 ~/.ssh/private_key
-          echo "Key file size: $(wc -c < ~/.ssh/private_key)"
+          echo "${{ secrets.GCP_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+      - name: Add VM to known hosts
+        run: |
           ssh-keyscan -H ${{ secrets.VM_HOST }} >> ~/.ssh/known_hosts
-          echo "Key file size: $(wc -c < ~/.ssh/known_hosts)"
-      - name: Stop existing application
+
+      - name: Copy JAR to VM
         run: |
-          ssh -i ~/.ssh/private_key ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} '
-          echo "Stopping application..."
-          pid=$(pgrep -f "Kubera-0.0.1-SNAPSHOT.jar")
-          if [ ! -z "$pid" ]; then
-          echo "Found process with PID: $pid"
-          kill -15 $pid
-          sleep 5
-          if kill -0 $pid 2>/dev/null; then
-          echo "Force killing..."
-          kill -9 $pid
-          fi
-          echo "Application stopped"
-          else
-          echo "Application not running"
-          fi'
-      - name: Deploy to VM
+          scp -i ~/.ssh/id_rsa target/*.jar ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/home/jewelsbykubera/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar
+
+      - name: Stop any running app instance
         run: |
-          scp -i ~/.ssh/private_key target/Kubera-0.0.1-SNAPSHOT.jar ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }}:/home/jewelsbykubera/kubera-backend/
-          ssh -i ~/.ssh/private_key ${{ secrets.VM_USERNAME }}@${{ secrets.VM_HOST }} '
-          cd /home/jewelsbykubera/kubera-backend/
-          nohup java -jar Kubera-0.0.1-SNAPSHOT.jar \
+          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+          "pkill -f 'Kubera-0.0.1-SNAPSHOT.jar' || true"
+
+      - name: Start the app using nohup with configs
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} \
+          "nohup java -jar /home/jewelsbykubera/kubera-backend/Kubera-0.0.1-SNAPSHOT.jar \
           --spring.config.location=file:/home/jewelsbykubera/kubera-backend/application.properties \
           -Dlogging.config=/home/jewelsbykubera/kubera-backend/logback.xml \
-          > /home/jewelsbykubera/kubera-logs/app.log 2>&1 &'
+          > /home/jewelsbykubera/kubera-logs/app.log 2>&1 &"

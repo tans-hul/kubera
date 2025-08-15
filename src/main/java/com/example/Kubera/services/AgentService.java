@@ -4,6 +4,7 @@ import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
 import com.example.Kubera.constants.enums.OrderStatus;
 import com.example.Kubera.constants.enums.PaymentStatus;
+import com.example.Kubera.dto.ArtistInfoDTO;
 import com.example.Kubera.dto.requests.*;
 import com.example.Kubera.dto.responses.ArtistInfoListResponseDTO;
 import com.example.Kubera.repositories.*;
@@ -117,10 +118,13 @@ public class AgentService {
         return agent.getArtists().stream()
                 .map(artist -> {
                     ArtistInfoListResponseDTO response = new ArtistInfoListResponseDTO();
-                    response.setId(artist.getId().toString());
-                    response.setName(artist.getName());
-                    response.setEmail(artist.getEmail());
-                    response.setPhoneNumber(artist.getPhoneNumber());
+                    ArtistInfoDTO artistInfoDTO = new ArtistInfoDTO();
+                    artistInfoDTO.setArtistId(artist.getId());
+                    artistInfoDTO.setArtistName(artist.getName());
+                    artistInfoDTO.setEmail(artist.getEmail());
+                    artistInfoDTO.setPhone(artist.getPhoneNumber());
+                    response.setArtistInfoDTO(artistInfoDTO);
+
                     return response;
                 })
                 .collect(Collectors.toList());

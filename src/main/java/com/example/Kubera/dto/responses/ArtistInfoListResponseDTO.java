@@ -1,12 +1,10 @@
 package com.example.Kubera.dto.responses;
 
+import com.example.Kubera.dto.ArtistInfoDTO;
 import lombok.Data;
 
 import java.util.UUID;
 @Data
 public class ArtistInfoListResponseDTO {
-    private String id;
-    private String name;
-    private String email;
-    private String phoneNumber;
+    private ArtistInfoDTO artistInfoDTO;
 }

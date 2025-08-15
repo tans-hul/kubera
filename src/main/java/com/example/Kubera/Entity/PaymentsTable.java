@@ -1,10 +1,13 @@
 package com.example.Kubera.Entity;
 
+import com.example.Kubera.constants.enums.PaymentMethod;
 import com.example.Kubera.constants.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -43,4 +46,20 @@ public class PaymentsTable {
     @Column(name = "payment_status")
     @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
+
+    @Column(name = "payment_method")
+    @Enumerated(EnumType.STRING)
+    private PaymentMethod paymentMethod;
+
+    @Column(name = "payment_date")
+    @CreationTimestamp
+    private LocalDateTime paymentDate;
+
+    @Column(name = "transaction_id", unique = true)
+    private String transactionId;
+
+    @Column(name = "notes", length = 500)
+    private String notes;
+
+
 }

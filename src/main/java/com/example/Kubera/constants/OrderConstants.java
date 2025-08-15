@@ -1,6 +1,6 @@
 package com.example.Kubera.constants;
 
-public class OrderConstants {
+public interface OrderConstants {
 
     // Order Statuses
     public static final String ORDER_PLACED = "ORDER_PLACED";

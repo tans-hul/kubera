@@ -2,17 +2,19 @@ package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
+import com.example.Kubera.constants.DesignConstant;
 import com.example.Kubera.custumExceptions.ResourceNotFoundException;
+import com.example.Kubera.dto.DesignInfoDTO;
 import com.example.Kubera.dto.requests.DesignImgUploadReq;
 import com.example.Kubera.dto.requests.DesignUpdateReq;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.dto.requests.DesignUploadWithoutImgReq;
-import com.example.Kubera.dto.responses.DesignApiResponse;
 import com.example.Kubera.dto.responses.DesignListApiResponse;
 import com.example.Kubera.dto.responses.DesignUploadReqWithoutImgRes;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.DesignRepository;
 import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
+import com.example.Kubera.services.CommanService.Utilities;
 import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException;
@@ -43,6 +45,11 @@ public class DesignService {
     @Autowired
     private ArtistRepository artistRepository;
 
+    @Autowired
+    private ArtistService artistService;
+
+    @Autowired
+    private Utilities utils;
 
     public ResponseEntity<?> getList() {
         try {
@@ -88,38 +95,42 @@ public class DesignService {
         }
 
     }
-    public DesignApiResponse getDesignById(String designId) {
+    public DesignInfo getDesignById(String designId) {
         try {
             DesignInfo designInfo = findById(designId);
-//            DesignInfo designInfo = designInfoOpt.orElseThrow(() -> new ResourceNotFoundException("Design not found with id: " + designId));
 
-            // Convert DesignInfo to DesignApiResponse
-            DesignApiResponse response = new DesignApiResponse();
-            response.setId(designInfo.getId().toString());
-            response.setDesignName(designInfo.getDesignName());
-            response.setDesignStory(designInfo.getDesignStory());
-            response.setDesignDescription(designInfo.getDesignDescription());
-            response.setDesignCategory(designInfo.getDesignCategory());
-            response.setPrice(designInfo.getPrice());
-            response.setWeight(designInfo.getWeight());
-            response.setCarats(designInfo.getCarats());
-            response.setImagePaths(designInfo.getImagePaths());
-
-            // Set designer name if artist is available
-            if (designInfo.getArtist() != null) {
-                response.setDesignerName(designInfo.getArtist().getName()); // Assuming ArtistInfo has getName() method
-            }
-
-            // Note: makingCharges field is not present in the DesignInfo entity
-            // You'll need to set it from somewhere else or calculate it
-
-            return response;
+            return designInfo;
 
         } catch (ResourceNotFoundException e) {
             throw e;
         } catch (Exception e) {
             throw new RuntimeException("Error while fetching design with id: " + designId, e);
         }
+    }
+    public DesignInfoDTO buildDesignInfoDTO(DesignInfo design) {
+        if (design == null) {
+            return null;
+        }
+
+        return DesignInfoDTO.builder()
+                .designId(design.getId())
+                .designName(design.getDesignName())
+                .designStory(design.getDesignStory())
+                .designCategory(design.getDesignCategory())
+                .designDescription(design.getDesignDescription())
+                .imagePaths(design.getImagePaths())
+                .primaryImageUrl(design.getImagePaths().getFirst())
+                .imageUrls(design.getImagePaths())
+                .artist(artistService.buildArtistInfoDTO(design.getArtist()))
+                .price(design.getPrice())
+                .formattedPrice(utils.formatCurrency(design.getPrice()))
+                .weight(design.getWeight())
+                .weightDisplay(utils.formatWeightInfo(design.getWeight()))
+                .carats(design.getCarats())
+                .caratsDisplay(utils.formatCaratsInfo(design.getCarats()))
+                .isCustom(design.isCustom())
+                .designType(design.isCustom() ? "Custom" : "Standard")
+                .build();
     }
 
 
@@ -324,9 +335,32 @@ public class DesignService {
     public ResponseEntity<?> getDesignWithImages(String designId){
         try {
             // Get design information in the desired response format
-            DesignApiResponse design = getDesignById(designId);
+            DesignInfo design = getDesignById(designId);
+
+            DesignInfoDTO designInfoDTO = new DesignInfoDTO();
+            designInfoDTO.setDesignId(design.getId());
+            designInfoDTO.setDesignName(design.getDesignName());
+            designInfoDTO.setDesignStory(design.getDesignStory());
+            designInfoDTO.setDesignDescription(design.getDesignDescription());
+            designInfoDTO.setDesignCategory(design.getDesignCategory());
+            designInfoDTO.setPrice(design.getPrice());
+            designInfoDTO.setWeight(design.getWeight());
+            designInfoDTO.setCarats(design.getCarats());
+            designInfoDTO.setCustom(design.isCustom());
+            designInfoDTO.setImageUrls(design.getImagePaths());
+            if(design.getArtist() != null) {
+                designInfoDTO.setArtist(artistService.getArtistInfoById(design.getArtist().getId()));
+            } else {
+                designInfoDTO.setArtist(null);
+            }
+            if(!design.getImagePaths().isEmpty()) designInfoDTO.setPrimaryImageUrl(design.getImagePaths().getFirst());
+
+            designInfoDTO.setCaratsDisplay(design.getCarats() + " ct");
+            designInfoDTO.setWeightDisplay(design.getWeight() + " g");
+            designInfoDTO.setDesignType((design.isCustom())? DesignConstant.DESING_CUSTOM : DesignConstant.DESING_STANDARD);
             // Return successful response with design data
-            return ResponseEntity.ok(design);
+            designInfoDTO.setFormattedPrice("₹ " + design.getPrice().toString());
+            return ResponseEntity.ok(designInfoDTO);
 
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

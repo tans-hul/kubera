@@ -114,7 +114,7 @@ public class AgentService {
     }
 
     public List<ArtistInfoListResponseDTO> getArtistByAgentId(AgentInfo agent) {
-
+        logger.info("Fetching artists for Agent ID: {}", agent.getName());
         return agent.getArtists().stream()
                 .map(artist -> {
                     ArtistInfoListResponseDTO response = new ArtistInfoListResponseDTO();

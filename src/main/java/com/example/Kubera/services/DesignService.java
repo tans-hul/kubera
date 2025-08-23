@@ -16,6 +16,7 @@ import com.example.Kubera.repositories.DesignRepository;
 import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
 import com.example.Kubera.services.CommanService.Utilities;
 import org.checkerframework.checker.units.qual.A;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException;
 import org.springframework.core.io.Resource;
@@ -31,10 +32,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.stream.Collectors;
 
 @Service
 public class DesignService {
+    private static final Logger logger = LoggerFactory.getLogger(DesignService.class);
     @Autowired
     DesignRepository designRepository;
 
@@ -136,7 +140,10 @@ public class DesignService {
 
 
 
-    public DesignInfo uploadDesign(DesignUploadReq designUploadReq,boolean isCustom){ DesignInfo designInfo = new DesignInfo();
+    public DesignInfo uploadDesign(DesignUploadReq designUploadReq, boolean isCustom) {
+        logger.info("Starting uploadDesign: designName={}, isCustom={}",
+                designUploadReq.getDesignName(), isCustom);
+        DesignInfo designInfo = new DesignInfo();
 
         designInfo.setDesignName(designUploadReq.getDesignName());
         designInfo.setDesignStory(designUploadReq.getDesignStory());
@@ -146,40 +153,52 @@ public class DesignService {
         designInfo.setCarats(designUploadReq.getCarats());
         designInfo.setDesignCategory(designInfo.getDesignCategory());
         designInfo.setCustom(isCustom);
-        //set it in te
 
-
-
-        // Set artist if artistId is provided
         if (designUploadReq.getArtistId() != null) {
+            logger.info("ArtistId provided: {}", designUploadReq.getArtistId());
             ArtistInfo artist = artistRepository.findById(UUID.fromString(designUploadReq.getArtistId()))
                     .orElse(null);
             designInfo.setArtist(artist);
+            if (artist != null) {
+                logger.info("Artist found and set: {}", artist.getName());
+            } else {
+                logger.warn("Artist not found for id: {}", designUploadReq.getArtistId());
+            }
+        } else {
+            logger.info("No ArtistId provided in request.");
         }
-        DesignInfo retDesign = designRepository.save(designInfo);
 
-        // Handle image uploads if any
+        DesignInfo retDesign = designRepository.save(designInfo);
+        logger.info("DesignInfo saved with ID: {}", retDesign.getId());
+
         List<String> imagePaths = new ArrayList<>();
         if (designUploadReq.getImages() != null && !designUploadReq.getImages().isEmpty()) {
+            logger.info("Starting image upload for {} images.", designUploadReq.getImages().size());
             for (MultipartFile file : designUploadReq.getImages()) {
                 if (!file.isEmpty()) {
-                    // Save file to storage (implement your file storage logic)
                     String imagePath = null;
                     try {
-                        imagePath = imgStorageService.uploadImage(file, designUploadReq.getArtistId(), retDesign.getId().toString() , file.getOriginalFilename());
+                        imagePath = imgStorageService.uploadImage(file, designUploadReq.getArtistId(),
+                                retDesign.getId().toString(),
+                                file.getOriginalFilename());
+                        logger.info("Uploaded image: {}, saved to path: {}", file.getOriginalFilename(), imagePath);
                     } catch (IOException e) {
+                        logger.error("Error uploading image: {}", file.getOriginalFilename(), e);
                         throw new RuntimeException(e);
                     }
                     imagePaths.add(imagePath);
+                } else {
+                    logger.warn("Skipping empty file.");
                 }
             }
+        } else {
+            logger.info("No images provided to upload.");
         }
         retDesign.setImagePaths(imagePaths);
 
-        // Save the design
+        logger.info("Returning saved DesignInfo with ID: {}", retDesign.getId());
         return designRepository.save(retDesign);
     }
-
 
     public DesignUploadReqWithoutImgRes uploadDesignWithoutImages(DesignUploadWithoutImgReq designUploadWithoutImgReq, boolean isCustom){ DesignInfo designInfo = new DesignInfo();
 

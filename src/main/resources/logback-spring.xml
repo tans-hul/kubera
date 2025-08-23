@@ -10,7 +10,13 @@
             </Pattern>
         </encoder>
     </appender>
-
+    <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <Pattern>
+                %black(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] %yellow(%C{1}) %replace([trx:%X{trxNumber}]){\[trx:\] }{}: %msg%n%throwable
+            </Pattern>
+        </encoder>
+    </appender>
     <appender name="RollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_PATH}/application.log</file>
         <encoder>

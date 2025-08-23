@@ -7,12 +7,11 @@ import com.example.Kubera.Entity.ProductInfo;
 import com.example.Kubera.dto.requests.*;
 import com.example.Kubera.dto.responses.ArtistInfoListResponseDTO;
 import com.example.Kubera.dto.responses.JewellerInfoResponseDTO;
-import com.example.Kubera.repositories.AgentRepository;
 import com.example.Kubera.services.AgentService;
 import com.example.Kubera.services.CommanService.TwilioService;
 import com.example.Kubera.services.JewellerService;
 import com.example.Kubera.services.ProductInfoService;
-import org.checkerframework.checker.units.qual.A;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +21,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -61,24 +59,27 @@ public class AgentController {
     @GetMapping("/getArtistForAgent")
     @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<?> getArtistyAgent() {
+        logger.info("Starting getArtistForAgent request");
         try {
-            // Call the service method and return the response
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-            // Extract the username from the authentication object
             String username = authentication.getName();
+            logger.info("Processing request for agent username: {}", username);
 
-            // Fetch the agent details using the username
             AgentInfo agent = agentService.findByUsername(username);
+            logger.debug("Found agent with ID: {}", agent.getId());
 
-            // Return the agent ID
             List<ArtistInfoListResponseDTO> artistResponse = agentService.getArtistByAgentId(agent);
+            logger.info("Successfully retrieved {} artists for agent", artistResponse.size());
+
             return ResponseEntity.ok(artistResponse);
+
         } catch (ResponseStatusException ex) {
-            // Handle known exceptions (e.g., agent not found)
+            logger.error("ResponseStatusException in getArtistForAgent: status={}, reason={}",
+                    ex.getStatusCode(), ex.getReason());
             return ResponseEntity.status(ex.getStatusCode()).body(ex.getReason());
+
         } catch (Exception ex) {
-            // Handle unexpected exceptions
+            logger.error("Unexpected error in getArtistForAgent", ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("An unexpected error occurred: " + ex.getMessage());
         }

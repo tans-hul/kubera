@@ -1,5 +1,7 @@
 package com.example.Kubera.repositories;
 
+import com.example.Kubera.Entity.ArtistInfo;
+import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.OrderTable;
 import org.hibernate.query.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,8 +21,8 @@ public interface OrderRepository extends JpaRepository<OrderTable, UUID> {
     List<OrderTable> findOrderByJewellerId(@Param("jeweller_id") UUID jeweller_id);
 
 
-//    List<OrderTable> findByJeweller(JewellersInfo jeweller);
-//    List<OrderTable> findByArtist(ArtistInfo artist);
+    List<OrderTable> findByJeweller(JewellersInfo jeweller);
+    List<OrderTable> findByArtist(ArtistInfo artist);
 //    List<OrderTable> findByIsPaidAndJeweller(boolean isPaid, JewellersInfo jeweller);
 //    List<OrderTable> findByIsFulfilledAndArtist(boolean isFulfilled, ArtistInfo artist);
 //

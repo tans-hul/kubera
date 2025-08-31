@@ -1,8 +1,10 @@
 package com.example.Kubera.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Data
@@ -39,7 +41,21 @@ public class JewellersInfo {
     @ManyToOne
     @JoinColumn(name = "agent_id", columnDefinition = "uuid")
     private AgentInfo agent;
-    @OneToOne(mappedBy = "jeweller", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToOne(mappedBy = "jeweller")
+    @JsonIgnore
     private JewellerWallet wallet;
 
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        JewellersInfo that = (JewellersInfo) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 }

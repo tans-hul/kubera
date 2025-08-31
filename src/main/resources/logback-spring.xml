@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <!-- Use springProperty to read from application.properties -->
     <springProperty scope="context" name="LOG_PATH" source="logging.file.path"/>
 
     <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <Pattern>
-                %black(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] %yellow(%C{1}): %msg%n%throwable
+                %black(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] %yellow(%C{1}) [trx:%X{trxNumber}]: %msg%n%throwable
             </Pattern>
         </encoder>
     </appender>
-    <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder>
-            <Pattern>
-                %black(%d{ISO8601}) %highlight(%-5level) [%blue(%t)] %yellow(%C{1}) %replace([trx:%X{trxNumber}]){\[trx:\] }{}: %msg%n%throwable
-            </Pattern>
-        </encoder>
-    </appender>
+
     <appender name="RollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_PATH}/application.log</file>
         <encoder>
-            <Pattern>%d %p %C{1} [%t] %m%n</Pattern>
+            <Pattern>%d %p %C{1} [%t] [trx:%X{trxNumber}] %m%n</Pattern>
         </encoder>
 
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">

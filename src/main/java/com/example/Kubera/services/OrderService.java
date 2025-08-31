@@ -1,5 +1,8 @@
 package com.example.Kubera.services;
 
+import com.example.Kubera.Entity.AgentInfo;
+import com.example.Kubera.Entity.ArtistInfo;
+import com.example.Kubera.Entity.JewellersInfo;
 import com.example.Kubera.Entity.OrderTable;
 import com.example.Kubera.constants.OrderConstants;
 import com.example.Kubera.dto.OrderUpdateDTO;
@@ -8,6 +11,7 @@ import com.example.Kubera.repositories.OrderRepository;
 import com.example.Kubera.services.CommanService.PaymentServices;
 import com.example.Kubera.services.CommanService.Utilities;
 import jakarta.persistence.EntityNotFoundException;
+import org.aspectj.weaver.loadtime.Agent;
 import org.checkerframework.checker.units.qual.A;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +23,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class OrderService {
@@ -139,6 +145,86 @@ public class OrderService {
         return updates.stream()
                 .sorted((u1, u2) -> u2.getTimestamp().compareTo(u1.getTimestamp()))
                 .collect(Collectors.toList());
+    }
+
+    public List<OrderDetailsResponseDTO> getAllOrdersUnderAgent(AgentInfo agentInfo) {
+        logger.info("Fetching orders for agent: {}", agentInfo.getId());
+
+        if (agentInfo == null) {
+            logger.error("Agent info is null");
+            throw new IllegalArgumentException("Agent information cannot be null");
+        }
+
+        List<OrderTable> allOrders = new ArrayList<>();
+
+        try {
+            // Fetch jeweller orders
+            List<JewellersInfo> jewellers = agentInfo.getJewellers();
+            if (jewellers != null && !jewellers.isEmpty()) {
+                logger.debug("Fetching orders for {} jewellers", jewellers.size());
+                for (JewellersInfo jeweller : jewellers) {
+                    try {
+                        List<OrderTable> jewellerOrders = orderRepository.findByJeweller(jeweller);
+                        allOrders.addAll(jewellerOrders);
+                        logger.debug("Found {} orders for jeweller {}",
+                                jewellerOrders.size(), jeweller.getId());
+                    } catch (Exception e) {
+                        logger.error("Error fetching orders for jeweller {}: {}",
+                                jeweller.getId(), e.getMessage());
+                        // Continue processing other jewellers
+                    }
+                }
+            }
+
+            // Fetch artist orders
+            List<ArtistInfo> artists = agentInfo.getArtists();
+            if (artists != null && !artists.isEmpty()) {
+                logger.debug("Fetching orders for {} artists", artists.size());
+                for (ArtistInfo artist : artists) {
+                    try {
+                        List<OrderTable> artistOrders = orderRepository.findByArtist(artist);
+                        allOrders.addAll(artistOrders);
+                        logger.debug("Found {} orders for artist {}",
+                                artistOrders.size(), artist.getId());
+                    } catch (Exception e) {
+                        logger.error("Error fetching orders for artist {}: {}",
+                                artist.getId(), e.getMessage());
+                        // Continue processing other artists
+                    }
+                }
+            }
+
+            // Remove duplicates and sort
+            List<OrderTable> uniqueOrders = allOrders.stream()
+                    .distinct()
+                    .sorted((o1, o2) -> o2.getOrderDate().compareTo(o1.getOrderDate()))
+                    .collect(Collectors.toList());
+
+            logger.info("Successfully retrieved {} unique orders for agent {}",
+                    uniqueOrders.size(), agentInfo.getId());
+
+            // Convert to DTOs
+            List<OrderDetailsResponseDTO> orderDTOs = new ArrayList<>();
+            for (OrderTable order : uniqueOrders) {
+                try {
+                    orderDTOs.add(buildOrderDetailsResponse(order));
+                } catch (Exception e) {
+                    logger.error("Error building response DTO for order {}: {}",
+                            order.getId(), e.getMessage());
+                    // Continue processing other orders
+                }
+            }
+
+            return orderDTOs;
+
+        } catch (Exception e) {
+            logger.error("Failed to fetch orders for agent {}: {}",
+                    agentInfo.getId(), e.getMessage(), e);
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to retrieve orders: " + e.getMessage()
+            );
+        }
     }
 
 

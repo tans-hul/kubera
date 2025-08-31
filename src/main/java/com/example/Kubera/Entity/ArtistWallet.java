@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -19,10 +20,22 @@ public class ArtistWallet {
     private UUID id;
 
     @OneToOne(optional = false)
-    @JoinColumn(name = "artist_id", columnDefinition = "uuid", nullable = false, unique = true)
+    @JoinColumn(name = "artist_id")
     private ArtistInfo artist;
 
     @Column(name = "balance", nullable = false)
     private BigDecimal balance = BigDecimal.ZERO;
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ArtistWallet that = (ArtistWallet) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 }

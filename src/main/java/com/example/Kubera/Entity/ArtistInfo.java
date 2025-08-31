@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,7 +37,7 @@ public class ArtistInfo {
     private String phoneNumber;
 
     @OneToOne
-    @JoinColumn(name = "artist_wallet", columnDefinition = "uuid", nullable = true)
+    @JoinColumn(name = "artist_wallet", columnDefinition = "uuid")
     private ArtistWallet artistWallet;
 
     @ManyToOne
@@ -45,5 +46,18 @@ public class ArtistInfo {
 
     @OneToMany(mappedBy = "artist")
     private Set<DesignInfo> designs = new HashSet<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ArtistInfo that = (ArtistInfo) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 
 }

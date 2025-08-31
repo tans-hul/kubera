@@ -151,7 +151,7 @@ public class DesignService {
         designInfo.setPrice(designUploadReq.getPrice());
         designInfo.setWeight(designUploadReq.getWeight());
         designInfo.setCarats(designUploadReq.getCarats());
-        designInfo.setDesignCategory(designInfo.getDesignCategory());
+        designInfo.setDesignCategory(designUploadReq.getDesignCategory());
         designInfo.setCustom(isCustom);
 
         if (designUploadReq.getArtistId() != null) {

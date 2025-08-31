@@ -1,12 +1,15 @@
 package com.example.Kubera.services;
 
 import com.example.Kubera.Entity.ProductInfo;
+import com.example.Kubera.custumExceptions.ProductNotFoundException;
 import com.example.Kubera.dto.ProductDetailsDTO;
 import com.example.Kubera.repositories.OrderRepository;
 import com.example.Kubera.repositories.ProductInfoRepository;
 import com.example.Kubera.services.CommanService.PaymentServices;
 import com.example.Kubera.services.CommanService.Utilities;
 import org.checkerframework.checker.units.qual.A;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -18,6 +21,10 @@ import java.util.stream.Collectors;
 
 @Service
 public class ProductInfoService {
+
+    private static Logger logger = LoggerFactory.getLogger(ProductInfoService.class);
+
+
     @Autowired
     private ProductInfoRepository productInfoRepository;
 
@@ -121,6 +128,18 @@ public class ProductInfoService {
         return products.stream()
                 .map(this::buildProductDetails)
                 .collect(Collectors.toList());
+    }
+    /**
+     * Fetches product by ID with proper error handling
+     */
+    private ProductInfo fetchProductById(UUID productId) {
+        logger.debug("Fetching product with ID: {}", productId);
+
+        return productInfoRepository.findById(productId)
+                .orElseThrow(() -> {
+                    logger.warn("Product not found with ID: {}", productId);
+                    return new ProductNotFoundException("Product with ID " + productId + " does not exist");
+                });
     }
 
 

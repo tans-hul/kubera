@@ -4,6 +4,7 @@ import com.example.Kubera.Entity.*;
 import com.example.Kubera.constants.OrderConstants;
 import com.example.Kubera.constants.enums.OrderStatus;
 import com.example.Kubera.constants.enums.PaymentStatus;
+import com.example.Kubera.custumExceptions.ProductNotFoundException;
 import com.example.Kubera.dto.ArtistInfoDTO;
 import com.example.Kubera.dto.requests.*;
 import com.example.Kubera.dto.responses.ArtistInfoListResponseDTO;
@@ -99,6 +100,7 @@ public class AgentService {
                 ));
     }
 
+
     public ProductInfo getUpdatedProductInfoFromUpdateProdReq(UpdateProductInfoRequest updateProductInfoRequest){
         ProductInfo productInfo = productInfoRepository.findById(UUID.fromString(updateProductInfoRequest.getProductId())).orElseThrow(
                 () -> new RuntimeException("Product with ID " + updateProductInfoRequest.getProductId() + " does not exist.")
@@ -110,6 +112,7 @@ public class AgentService {
         productInfo.setPaid(updateProductInfoRequest.isPaid());
         productInfo.setTokenPaid(updateProductInfoRequest.isTokenPaid());
         productInfo.setOrderStatus(updateProductInfoRequest.getOrderStatus());
+        productInfoRepository.save(productInfo);
         return productInfo;
     }
 

@@ -14,10 +14,14 @@ import com.example.Kubera.dto.responses.DesignUploadReqWithoutImgRes;
 import com.example.Kubera.repositories.ArtistRepository;
 import com.example.Kubera.repositories.DesignRepository;
 import com.example.Kubera.services.CommanService.GoogleCloudSetUp;
+import com.example.Kubera.services.CommanService.MinioFileServices;
 import com.example.Kubera.services.CommanService.Utilities;
+import com.example.Kubera.services.interfaces.CloudBucketStorage;
+import io.minio.MinioClient;
 import org.checkerframework.checker.units.qual.A;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException;
 import org.springframework.core.io.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -39,11 +44,43 @@ import java.util.stream.Collectors;
 @Service
 public class DesignService {
     private static final Logger logger = LoggerFactory.getLogger(DesignService.class);
-    @Autowired
-    DesignRepository designRepository;
+
+    @Value("${app.isGoogleCloudStorageEnabled}")
+    private String isGoogleCloudStorageEnabled;
+
+    // the codebase uses `imgStorageService` in methods; expose that name and wire implementations via Spring
+    private CloudBucketStorage imgStorageService;
 
     @Autowired
-    private GoogleCloudSetUp imgStorageService;
+    private MinioClient minioClient;
+
+    @Autowired
+    private GoogleCloudSetUp googleCloudSetUp;
+
+    @Autowired
+    private MinioFileServices minioFileServices;
+
+    @Autowired
+    private DesignRepository designRepository;
+
+    @PostConstruct
+    private void initImageStorageService() {
+        // Defensive: treat null/empty as false
+        boolean useGcs = false;
+        try {
+            useGcs = Boolean.parseBoolean(isGoogleCloudStorageEnabled);
+        } catch (Exception e) {
+            logger.warn("Invalid value for app.isGoogleCloudStorageEnabled: {}. Defaulting to false.", isGoogleCloudStorageEnabled);
+        }
+
+        if (useGcs) {
+            this.imgStorageService = googleCloudSetUp;
+            logger.info("Image storage initialized to GoogleCloudSetUp");
+        } else {
+            this.imgStorageService = minioFileServices;
+            logger.info("Image storage initialized to MinioFileServices");
+        }
+    }
 
 
     @Autowired
@@ -388,6 +425,17 @@ public class DesignService {
             // Handle any other exceptions
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error retrieving design: " + e.getMessage());
+        }
+    }
+
+    public ResponseEntity<?> deleteDesignById(String designId) {
+        try {
+            DesignInfo design = findById(designId);
+            designRepository.delete(design);
+            return ResponseEntity.ok("Design deleted successfully.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error deleting design: " + e.getMessage());
         }
     }
 

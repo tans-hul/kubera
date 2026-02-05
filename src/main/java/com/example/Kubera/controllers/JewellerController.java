@@ -1,15 +1,15 @@
 package com.example.Kubera.controllers;
 
-import com.example.Kubera.Entity.AgentInfo;
-import com.example.Kubera.Entity.JewellerWallet;
-import com.example.Kubera.Entity.JewellersInfo;
+import com.example.Kubera.Entity.*;
 import com.example.Kubera.dto.requests.GetJewellerOrderOrWalletReq;
 import com.example.Kubera.dto.requests.JewellerOrderReq;
 import com.example.Kubera.dto.responses.GetOrderListByJewellerRes;
 import com.example.Kubera.dto.responses.OrderDetailsResponseDTO;
 import com.example.Kubera.services.AgentService;
+import com.example.Kubera.services.ArtistService;
 import com.example.Kubera.services.JewellerService;
 import com.example.Kubera.services.OrderService;
+import org.checkerframework.checker.units.qual.A;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +42,9 @@ public class JewellerController {
     @Autowired
     private AgentService agentService;
 
+    @Autowired
+    private ArtistService artistService;
+
     @PostMapping("/order")
     public ResponseEntity<?> placeOrder(JewellerOrderReq jewellerOrderReq){
         return jewellerService.placeOrder(jewellerOrderReq);
@@ -64,11 +67,17 @@ public class JewellerController {
                     SecurityContextHolder.getContext().getAuthentication().getAuthorities();
             boolean isAgent = authorities.stream()
                     .anyMatch(a -> a.getAuthority().equals("ROLE_AGENT"));
+            boolean isJeweller = authorities.stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_JEWELLER"));
+            boolean isArtist = authorities.stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ARTIST"));
 
             logger.info("User role determined - isAgent: {}", isAgent);
 
-            String jewellerId;
 
+
+            String jewellerId;
+            List<?> orders;
             if (isAgent) {
                 logger.info("Processing request for agent user");
 
@@ -81,7 +90,7 @@ public class JewellerController {
                 }
 
                 // Get orders
-                List<OrderDetailsResponseDTO> orders = orderService.getAllOrdersUnderAgent(agent);
+                 orders = orderService.getAllOrdersUnderAgent(agent);
                 if (orders.isEmpty()) {
                     logger.info("No orders found for agent: {}", agent.getId());
                     return ResponseEntity.ok(Collections.emptyList());
@@ -90,28 +99,77 @@ public class JewellerController {
                 logger.info("Successfully retrieved {} orders for agent: {}",
                         orders.size(), agent.getId());
                 return ResponseEntity.ok(orders);
-            } else {
+            }
+            if(isJeweller) {
                 logger.info("Processing request for jeweller user");
                 // For jeweller, get ID from their token/username
                 JewellersInfo jeweller = jewellerService.findByUsername(loggedInUsername);
                 jewellerId = jeweller.getId().toString();
-                logger.info("Retrieved jewellerId from user profile: {}", jewellerId);
-            }
-
-            logger.info("Fetching orders for jewellerId: {}", jewellerId);
-            List<GetOrderListByJewellerRes> orders = jewellerService.getAllOrders(jewellerId);
-
-            if (orders.isEmpty()) {
-                logger.info("No orders found for jewellerId: {}", jewellerId);
+                logger.info("Fetching orders for jewellerId: {}", jewellerId);
+                orders = jewellerService.getAllOrders(jewellerId);
+                if (orders.isEmpty()) {
+                    logger.info("No orders found for jewellerId: {}", jewellerId);
+                    return ResponseEntity
+                            .status(HttpStatus.NO_CONTENT)
+                            .build();
+                }
+                logger.info("Successfully retrieved {} orders for jewellerId: {}", orders.size(), jewellerId);
                 return ResponseEntity
-                        .status(HttpStatus.NO_CONTENT)
-                        .build();
+                        .status(HttpStatus.OK)
+                        .body(orders);
+
+            }
+            if(isArtist) {
+                ArtistInfo artistInfo = artistService.findByUsername(loggedInUsername);
+                logger.info("Processing request for artist user: {}", artistInfo.getId());
+                // convert Orders to List<OrderDetailsResponseDTO>
+                List<OrderTable> rawOrders = orderService.getOrdersByArtist(artistInfo);
+                orders = rawOrders.stream()
+                        .map(o -> OrderDetailsResponseDTO.builder()
+                                .orderId(o.getId())
+                                .orderNumber(o.getId() != null ? o.getId().toString() : null)
+                                .orderDate(o.getOrderDate())
+                                .orderStatus(o.getOrderStatus())
+                                .orderStatusDisplay(o.getOrderStatus() != null ? o.getOrderStatus().name() : null)
+                                .isPaid(o.isPaid())
+                                .isTokenPaid(o.isTokenPaid())
+                                .isFulfilled(o.getIsFulfilled() != null &&
+                                        (o.getIsFulfilled().equalsIgnoreCase("true")
+                                                || o.getIsFulfilled().equalsIgnoreCase("yes")
+                                                || o.getIsFulfilled().equalsIgnoreCase("y")
+                                                || o.getIsFulfilled().equals("1")))
+                                // fill nested DTOs as required; using nulls for now
+                                .jeweller(null)
+                                .artist(null)
+                                .products(null)
+                                .payments(null)
+                                .paymentSummary(null)
+                                .tracking(null)
+                                .orderUpdates(null)
+                                .estimatedDeliveryDate(null)
+                                .deliveryAddress(null)
+                                .orderTotals(null)
+                                .build())
+                        .collect(java.util.stream.Collectors.toList());
+
+                if (orders.isEmpty()) {
+                    logger.info("No orders found for jewellerId: {}", artistInfo.getId());
+                    return ResponseEntity
+                            .status(HttpStatus.NO_CONTENT)
+                            .build();
+                }
+                logger.info("Successfully retrieved {} orders for jewellerId: {}", orders.size(), artistInfo.getId());
+                return ResponseEntity
+                        .status(HttpStatus.OK)
+                        .body(orders);
+
             }
 
-            logger.info("Successfully retrieved {} orders for jewellerId: {}", orders.size(), jewellerId);
-            return ResponseEntity
-                    .status(HttpStatus.OK)
-                    .body(orders);
+
+
+
+
+
 
         } catch (ResponseStatusException e) {
             logger.warn("ResponseStatusException occurred: {} - {}", e.getStatusCode(), e.getReason());
@@ -124,6 +182,9 @@ public class JewellerController {
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("An unexpected error occurred");
         }
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("An unexpected error occurred");
     }
     @PostMapping("/wallet-balance")
     @PreAuthorize("hasRole('JEWELLER') or hasRole('AGENT')")

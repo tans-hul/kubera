@@ -12,6 +12,7 @@ import com.example.Kubera.services.CommanService.TwilioService;
 import com.example.Kubera.services.JewellerService;
 import com.example.Kubera.services.ProductInfoService;
 
+import com.example.Kubera.utils.transaction.ValidationUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,9 @@ public class AgentController {
     @Autowired
     JewellerService jewellerService;
 
+    @Autowired
+    private ValidationUtils validationUtils;
+
     @PutMapping("/updateproduct" )
     @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<?> updateProductInfo(@RequestBody UpdateProductInfoRequest updatedProductInfo){
@@ -61,8 +65,7 @@ public class AgentController {
     public ResponseEntity<?> getArtistyAgent() {
         logger.info("Starting getArtistForAgent request");
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String username = authentication.getName();
+            String username = validationUtils.getCurrentUser();;
             logger.info("Processing request for agent username: {}", username);
 
             AgentInfo agent = agentService.findByUsername(username);
@@ -127,18 +130,7 @@ public class AgentController {
         twilioService.callFromAgentToJeweler(agentInfo.getUsername(), jewellersInfo.getUsername());
         return ResponseEntity.ok("Call placed successfully");
     }
-//    @PostMapping("/create-order" )
-//    @PreAuthorize("hasRole('AGENT')")
-//    @CrossOrigin(origins = "*")
-//    public ResponseEntity<?> createOrderByAgentJeweller(
-//            @RequestBody AgentJewellerOrderReq orderRequest) {
-//
-//        // Get current authenticated agent
-//        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-//        String username = authentication.getName();
-//        AgentInfo currentAgent = agentService.findByUsername(username);
-//        return agentService.createOrderByAgentJeweller(currentAgent.getId().toString(), orderRequest);
-//    }
+
 
     @PostMapping(value = "/create-order", consumes = "multipart/form-data")
     @PreAuthorize("hasRole('AGENT')")
@@ -148,8 +140,7 @@ public class AgentController {
 
         try {
             // Get current authenticated agent
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            String username = authentication.getName();
+            String username = validationUtils.getCurrentUser();
             AgentInfo currentAgent = agentService.findByUsername(username);
 
             // Pass the request to the service layer

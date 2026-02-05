@@ -1,4 +1,5 @@
 package com.example.Kubera.services.CommanService;
+import com.example.Kubera.services.interfaces.CloudBucketStorage;
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
@@ -18,7 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 @Service
-public class GoogleCloudSetUp {
+public class GoogleCloudSetUp implements CloudBucketStorage {
 
     private static final Logger logger = LoggerFactory.getLogger(GoogleCloudSetUp.class);
 
@@ -70,7 +71,7 @@ public class GoogleCloudSetUp {
             logger.info("Starting upload of file {} for artist {} and design {}", originalFilename, artistId, designId);
 
             // Generate full path using the helper method
-            String fullPath = folderPathGen(artistId, designId, originalFilename);
+            String fullPath = CloudBucketStorage.folderPathGen(artistId, designId, originalFilename);
             logger.debug("Generated storage path: {}", fullPath);
 
             // Prepare GCS blob information
@@ -98,27 +99,5 @@ public class GoogleCloudSetUp {
         }
     }
 
-    public String folderPathGen(String artistId , String designId , String filename){
 
-        LocalDateTime now = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-        String timestamp = now.format(formatter);
-
-        // Extract file extension
-        String extension = "";
-        int lastDotIndex = filename.lastIndexOf('.');
-        if (lastDotIndex > 0) {
-            extension = filename.substring(lastDotIndex);
-            filename = filename.substring(0, lastDotIndex);
-        }
-
-        // Create a path with artistId/designId/filename_timestamp.extension
-        String sanitizedFilename = filename.replaceAll("[^a-zA-Z0-9.-]", "_");
-        String newFilename = sanitizedFilename + "_" + timestamp + extension;
-
-        // Build the complete path
-        String folderPath = artistId + "/" + designId + "/" + newFilename;
-
-        return folderPath;
-    }
 }

@@ -182,7 +182,7 @@ public class OrderService {
                 logger.debug("Fetching orders for {} artists", artists.size());
                 for (ArtistInfo artist : artists) {
                     try {
-                        List<OrderTable> artistOrders = orderRepository.findByArtist(artist);
+                        List<OrderTable> artistOrders = getOrdersByArtist(artist);
                         allOrders.addAll(artistOrders);
                         logger.debug("Found {} orders for artist {}",
                                 artistOrders.size(), artist.getId());
@@ -223,6 +223,20 @@ public class OrderService {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
                     "Failed to retrieve orders: " + e.getMessage()
+            );
+        }
+    }
+
+
+
+    public List<OrderTable> getOrdersByArtist(ArtistInfo artist) {
+        try {
+            return orderRepository.findByArtist(artist);
+        } catch (Exception e) {
+            logger.error("Error fetching orders for artist ID {}: {}", artist.getId(), e.getMessage(), e);
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to retrieve orders for artist ID: " + artist.getId()
             );
         }
     }

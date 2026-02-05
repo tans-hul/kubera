@@ -3,6 +3,7 @@ package com.example.Kubera.controllers;
 import com.example.Kubera.Entity.ArtistInfo;
 import com.example.Kubera.Entity.DesignInfo;
 import com.example.Kubera.Security.JwtUtil;
+import com.example.Kubera.dto.DesignInfoDTO;
 import com.example.Kubera.dto.requests.DesignUpdateReq;
 import com.example.Kubera.dto.requests.DesignUploadReq;
 import com.example.Kubera.services.ArtistService;
@@ -21,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @CrossOrigin(origins = "*")
@@ -151,6 +153,35 @@ public class DesignController {
         }
     }
 
+
+    @DeleteMapping(value = "/{designId}")
+    @PreAuthorize("hasRole('ARTIST') or hasRole('AGENT')")
+    public ResponseEntity<?> deleteDesign(@PathVariable String designId,
+                                          @RequestHeader("Authorization") String authHeader) {
+        try {
+            logger.info("Deleting design with ID: {}", designId);
+            String username = extractUsernameFromAuthHeader(authHeader);
+            //check if design belongs to the artist or agent
+            boolean isAuthorized = false;
+            // check if design Id belongs to artist
+            DesignInfo designInfo = designService.getDesignById(designId);
+            if(designInfo.getArtist().getUsername().equals(username)  || designInfo.getArtist().getAgent().getUsername().equals(username)){
+                isAuthorized = true;
+            }
+            if (!isAuthorized) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You are not authorized to delete this design");
+            }
+            else {
+                return designService.deleteDesignById(designId);
+            }
+
+        }
+        catch (Exception e){
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to delete design: " + e.getMessage());
+        }
+
+    }
 
 
     private String extractUsernameFromAuthHeader(String authHeader) {

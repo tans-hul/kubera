@@ -11,7 +11,7 @@ import java.util.Arrays;
 public class ValidationUtils {
 
 
-    private String getCurrentUser() {
+    public String getCurrentUser() {
         // Get current authenticated user
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
